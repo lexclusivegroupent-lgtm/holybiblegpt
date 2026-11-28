@@ -5,6 +5,7 @@ import books from '../scripts/books.json' with { type: 'json' };
 
 export const TAB_ROUTES = {
   home: '/',
+  study: '/study',
   about: '/about',
   faq: '/faq',
   privacy: '/privacy',

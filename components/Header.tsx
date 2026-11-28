@@ -107,7 +107,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuToggle, onShowSearch }) => {
             <button
               type="button"
               onClick={openSignIn}
-              className={`${controlClass} px-3 bg-[#D4AF37] text-black text-xs font-bold tracking-wide hover:opacity-90`}
+              className={`${controlClass} px-3 text-[#D4AF37] text-xs font-bold tracking-wide underline underline-offset-4 decoration-[#D4AF37]/50 hover:text-[#F9E3A5]`}
               aria-label="Sign in. Accounts are free."
               aria-haspopup="dialog"
               aria-expanded={panelOpen}

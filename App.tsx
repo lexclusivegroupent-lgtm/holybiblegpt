@@ -7,6 +7,7 @@ import BibleReader from './components/BibleReader';
 const ChatInterface = lazy(() => import('./components/ChatInterface'));
 import SideDrawer from './components/SideDrawer';
 import Onboarding from './components/Onboarding';
+import SiteFooter from './components/SiteFooter';
 import ReportForm from './components/ReportForm';
 import HistoricalWarning from './components/HistoricalWarning';
 
@@ -270,6 +271,13 @@ const App: React.FC = () => {
     setIsMenuOpen(false);
   };
 
+  const handleAsk = (query: string) => {
+    setActiveTab('study');
+    setCurrentMode(AppMode.CHAT);
+    setPendingQuery({ query });
+    setIsMenuOpen(false);
+  };
+
   const handleStudyEvent = (eventTitle: string, book: string, chapter: string) => {
     const query = `Explain this event in the Bible timeline: ${eventTitle} connected to ${book} ${chapter}.`;
     setActiveTab('study');
@@ -280,7 +288,7 @@ const App: React.FC = () => {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'home': return <HomeView onOpenPassage={handleOpenPassage} onOpenBook={(book) => { setReaderState(prev => ({ ...prev, book, chapter: '' })); setActiveTab('read'); }} onTabChange={setActiveTab} translation={currentTranslation} />;
+      case 'home': return <HomeView onAsk={handleAsk} onOpenPassage={handleOpenPassage} onOpenBook={(book) => { setReaderState(prev => ({ ...prev, book, chapter: '' })); setActiveTab('read'); }} onTabChange={setActiveTab} translation={currentTranslation} />;
       case 'read':
         if (!readerState.chapter) {
           return (
@@ -382,21 +390,8 @@ const App: React.FC = () => {
           {renderContent()}
         </Suspense>
       </main>
-      {activeTab !== 'read' && activeTab !== 'study' && (
-        <footer className="glass-dark border-t border-white/5 py-5 px-6 flex flex-col items-center gap-3">
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[9px] font-bold uppercase tracking-widest text-stone-300">
-            <a href="/privacy" onClick={(event) => { event.preventDefault(); setActiveTab('privacy'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Privacy</a>
-            <a href="/terms" onClick={(event) => { event.preventDefault(); setActiveTab('terms'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Terms</a>
-            <a href="/about" onClick={(event) => { event.preventDefault(); setActiveTab('about'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">About</a>
-            <a href="/faq" onClick={(event) => { event.preventDefault(); setActiveTab('faq'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">FAQ</a>
-            <a href="/contact" onClick={(event) => { event.preventDefault(); setActiveTab('contact'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Contact</a>
-            <a href="/methodology" onClick={(event) => { event.preventDefault(); setActiveTab('methodology'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Method</a>
-            <a href="/limitations" onClick={(event) => { event.preventDefault(); setActiveTab('limitations'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Limits</a>
-            <a href="/copyrights" onClick={(event) => { event.preventDefault(); setActiveTab('copyrights'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Copyright</a>
-            <a href="/corrections" onClick={(event) => { event.preventDefault(); setActiveTab('corrections'); }} className="hover:text-[#D4AF37] transition-colors min-h-[36px] inline-flex items-center">Corrections</a>
-          </div>
-          <a href="https://thechristiansdeck.com" target="_blank" rel="noopener noreferrer" className="text-[10px] font-bold tracking-[0.12em] text-[#D4AF37] hover:text-[#F9E3A5] transition-all">By The Christian's Deck</a>
-        </footer>
+      {activeTab !== 'home' && activeTab !== 'read' && activeTab !== 'study' && (
+        <SiteFooter onNavigate={setActiveTab} />
       )}
       {showOnboarding && <Onboarding onAccept={() => setShowOnboarding(false)} />}
       {showHistoricalWarning && <HistoricalWarning onContinue={() => { storage.acceptWarning(); setShowHistoricalWarning(false); }} onGoBack={() => setShowHistoricalWarning(false)} />}
