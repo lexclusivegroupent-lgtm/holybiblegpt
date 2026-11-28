@@ -78,8 +78,9 @@ test.describe('signed out', () => {
       const style = getComputedStyle(el);
       return { bg: style.backgroundColor, color: style.color };
     });
-    expect(colors.bg).toBe('rgb(212, 175, 55)');
-    expect(colors.color).toBe('rgb(0, 0, 0)');
+    // Sign in is a gold text link, not a filled button.
+    expect(colors.bg).toBe('rgba(0, 0, 0, 0)');
+    expect(colors.color).toBe('rgb(212, 175, 55)');
   });
 
   test('reading, reference search, and the study helper work without an account', async ({ page }) => {

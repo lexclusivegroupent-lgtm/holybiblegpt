@@ -6,9 +6,11 @@ import { sentenceContinues } from '../services/shareCard/completeThought.mjs';
 import { Translation, AppTab } from '../types';
 import BibleBookLinks from './BibleBookLinks';
 import JournalPromo from './JournalPromo';
+import SiteFooter from './SiteFooter';
 import { ShareCardDialog, ShareCardRequest } from './ShareCardDialog';
 
 interface HomeViewProps {
+  onAsk: (query: string) => void;
   onOpenPassage: (book: string, chapter: string, verse?: string) => void;
   onOpenBook: (book: string) => void;
   onTabChange: (tab: AppTab) => void;
@@ -22,13 +24,14 @@ const parseVerseRef = (ref: string) => {
   return { book: match[1].trim(), chapter: match[2], verse: match[3] };
 };
 
-const HomeView: React.FC<HomeViewProps> = ({ onOpenPassage, onOpenBook, onTabChange, translation }) => {
+const HomeView: React.FC<HomeViewProps> = ({ onAsk, onOpenPassage, onOpenBook, onTabChange, translation }) => {
   const settings = storage.getSettings();
   const today = new Date().toLocaleDateString();
   const [completed, setCompleted] = useState(storage.getProgress().includes(today));
   const streak = storage.getStreak();
   const [shareRequest, setShareRequest] = useState<ShareCardRequest | null>(null);
   const [shareError, setShareError] = useState('');
+  const [question, setQuestion] = useState('');
 
   const dailyVerse = VERSE_OF_THE_DAY[new Date().getDate() % VERSE_OF_THE_DAY.length];
   const lampVerse = VERSE_OF_THE_DAY.find((verse) => verse.ref === 'Psalm 119:105');
@@ -57,6 +60,13 @@ const HomeView: React.FC<HomeViewProps> = ({ onOpenPassage, onOpenBook, onTabCha
   const handleComplete = () => {
     storage.markDayComplete(today);
     setCompleted(true);
+  };
+
+  const handleAskSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = question.trim();
+    if (!trimmed) return;
+    onAsk(trimmed);
   };
 
   const handleResume = () => {
@@ -95,26 +105,54 @@ const HomeView: React.FC<HomeViewProps> = ({ onOpenPassage, onOpenBook, onTabCha
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-5 py-8 lg:py-12 max-w-4xl mx-auto w-full space-y-8 pb-28">
+    <div className="flex-1 min-h-0 overflow-y-auto">
+    <div className="px-5 py-6 lg:py-10 max-w-3xl mx-auto w-full space-y-7 pb-12">
 
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5">
-        <div className="space-y-1">
-          <h1 className="accent-font text-2xl font-bold gold-gradient-text uppercase tracking-widest leading-none">Holy Bible GPT</h1>
-          <p className="text-[10px] text-stone-600 uppercase tracking-[0.3em]">Daily Discipleship · Holy Bible GPT</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {streak > 0 && (
-            <div className="flex items-center gap-2 bg-[#D4AF37]/5 px-4 py-3 rounded-2xl border border-[#D4AF37]/20">
-              <span className="text-xl">📖</span>
-              <div>
-                <p className="text-[8px] font-bold text-[#D4AF37] uppercase tracking-widest leading-none">{streak} {streak === 1 ? 'Day' : 'Days'} in the Word</p>
-                <p className="text-[9px] text-stone-600 leading-none mt-1">Keep reading</p>
-              </div>
-            </div>
-          )}
-        </div>
+      {/* Start here: ask a question, or open the Bible */}
+      <header className="text-center space-y-3">
+        <p className="text-[10px] text-stone-500 uppercase tracking-[0.3em]">Daily Discipleship · Scripture First</p>
+        <h1 className="accent-font text-2xl sm:text-4xl font-bold gold-gradient-text uppercase tracking-widest leading-tight">Ask a Bible question</h1>
+        <p className="text-stone-400 text-base leading-relaxed max-w-xl mx-auto">
+          God&apos;s Word is the final authority. This free study aid helps you understand it, and never replaces it. Reading and questions stay free.
+        </p>
+        {streak > 0 && (
+          <p className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-widest">{streak} {streak === 1 ? 'Day' : 'Days'} in the Word</p>
+        )}
       </header>
+
+      <section aria-label="Ask a Bible question" className="space-y-4">
+        <form
+          onSubmit={handleAskSubmit}
+          className="flex flex-col sm:flex-row gap-3 glass-dark border border-[#D4AF37]/30 rounded-[1.5rem] p-3"
+        >
+          <label htmlFor="home-ask" className="sr-only">Your Bible question</label>
+          <input
+            id="home-ask"
+            type="text"
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            placeholder="Ask about a verse or passage…"
+            autoComplete="off"
+            enterKeyHint="send"
+            className="flex-1 min-h-[52px] bg-transparent text-stone-100 placeholder-stone-500 px-4 text-base outline-none"
+          />
+          <button
+            type="submit"
+            className="min-h-[52px] px-8 rounded-2xl bg-[#D4AF37] text-black text-[11px] font-bold uppercase tracking-widest hover:opacity-90 active:scale-95 transition-all"
+          >
+            Ask
+          </button>
+        </form>
+        <p className="text-center">
+          <a
+            href="/bible/genesis/1"
+            onClick={(event) => { event.preventDefault(); onOpenPassage('Genesis', '1'); }}
+            className="inline-flex items-center min-h-[44px] px-3 text-sm font-semibold text-[#D4AF37] underline underline-offset-4 decoration-[#D4AF37]/50 hover:text-[#F9E3A5]"
+          >
+            Or open the King James Bible
+          </a>
+        </p>
+      </section>
 
       {/* Daily Focus Card */}
       <section className="glass-dark border border-white/5 rounded-[2rem] p-7 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.5)] relative overflow-hidden group">
@@ -144,7 +182,7 @@ const HomeView: React.FC<HomeViewProps> = ({ onOpenPassage, onOpenBook, onTabCha
               </button>
               <button
                 onClick={() => onOpenPassage(book, chapter, verse)}
-                className="text-[9px] font-bold text-[#D4AF37] uppercase tracking-widest hover:text-white transition-colors py-2 px-3 bg-white/5 rounded-lg border border-white/5 min-h-[36px]"
+                className="text-[9px] font-bold text-[#D4AF37] uppercase tracking-widest hover:text-white transition-colors py-2 px-3 min-h-[36px] underline underline-offset-4 decoration-[#D4AF37]/40"
               >
                 Read Chapter →
               </button>
@@ -228,6 +266,8 @@ const HomeView: React.FC<HomeViewProps> = ({ onOpenPassage, onOpenBook, onTabCha
       </section>
       {shareError && <p className="text-center text-xs text-red-400">{shareError}</p>}
       <ShareCardDialog request={shareRequest} onClose={() => setShareRequest(null)} />
+    </div>
+    <SiteFooter onNavigate={onTabChange} />
     </div>
   );
 };
