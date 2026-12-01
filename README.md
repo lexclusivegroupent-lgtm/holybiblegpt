@@ -7,7 +7,8 @@ The public site is [https://holybiblegpt.com](https://holybiblegpt.com).
 ## What is in this repo
 
 - A React and Vite reader for the King James Version and the World English Bible. The King James Version is committed in `public/bible/kjv.json` (public domain, 1,189 chapters). The build fails if that file is incomplete or a stored quotation does not match it.
-- Sign-in and the study aid use [Puter.js](https://js.puter.com/v2/) in the browser. There is no separate account system.
+- The study aid answers from the Worker at `POST /api/ask` on Cloudflare Workers AI. Visitors do not need an account. The browser adds the King James lines first, and answers whose quotations do not match the stored text get a note. See `docs/cloudflare-api.md`.
+- Sign-in uses [Puter.js](https://js.puter.com/v2/) in the browser. There is no separate account system. A signed-in reader falls back to Puter's AI only when `/api/ask` is unavailable.
 - Chapter pages, book indexes, the homepage, and the info and legal pages in the sitemap are prerendered with a title, a description, a canonical URL, and the page content in the initial HTML. Chapter pages include the King James text.
 - The Cloudflare Worker serves the site, the ESV proxy, sync, the free-question counter, billing, and daily verse push. Account data uses D1 once it is bound. Billing and push stay off until their secrets are set. See `docs/cloudflare-api.md`. The `api/` folder is the previous Vercel copy and is not what holybiblegpt.com runs.
 - The English Standard Version is not offered. Do not label King James text as ESV.

@@ -59,6 +59,9 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
   const [puterStatus, setPuterStatus] = useState<PuterStatus>('checking');
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
+  // The study helper answers without an account. The sign-in card only shows
+  // when an answer failed with an account problem (Puter fallback).
+  const [signInSuggested, setSignInSuggested] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -177,6 +180,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       // If the error signals an auth problem, surface the sign-in banner again
       if (isAuthError(errText)) {
         setPuterStatus('needs-signin');
+        setSignInSuggested(true);
       }
       setMessages(prev =>
         prev.map(m =>
@@ -225,10 +229,10 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setInput('');
   };
 
-  const needsSignIn = puterStatus === 'needs-signin';
-  const loadFailed = puterStatus === 'load-failed';
-  // A missing account does not lock the composer. Reading and questions stay open.
-  const inputDisabled = isLoading || loadFailed;
+  const needsSignIn = puterStatus === 'needs-signin' && signInSuggested;
+  // Questions go to the site's own study helper, so neither a missing account
+  // nor a Puter load failure locks the composer.
+  const inputDisabled = isLoading;
 
   return (
     <div className="flex flex-col h-full min-h-0 w-full bg-black">
@@ -245,7 +249,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             </p>
           ) : (
             <p className="text-[9px] text-stone-600 uppercase tracking-widest mt-0.5">
-              {puterStatus === 'checking' ? 'Connecting…' : 'Study aid · Not a pastor or authority'}
+              Study aid · Not a pastor or authority
             </p>
           )}
         </div>
@@ -319,11 +323,10 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
       </div>
 
       {/* ── AI Sign-in Banner ────────────────────────────────────────────── */}
-      {(needsSignIn || loadFailed) && (
+      {needsSignIn && (
         <div className="mx-4 mt-4 p-4 rounded-2xl border shrink-0 space-y-3
           bg-[#D4AF37]/5 border-[#D4AF37]/20">
 
-          {needsSignIn ? (
             <>
               <div className="flex items-center gap-2">
                 <span className="text-lg">🔑</span>
@@ -332,7 +335,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 </p>
               </div>
               <p className="text-xs text-stone-400 leading-relaxed">
-                Reading, search, and the study helper are free, with no question limit. The helper runs on a free Puter account. Ask a question here anytime. Sign in if it asks you to.
+                Reading, search, and the study helper are free, and you do not need an account to ask. A free Puter account is only a backup when the helper is busy.
               </p>
               <p className="text-[10px] text-stone-600 leading-snug">
                 ⚠️ When prompted, <strong className="text-stone-500">allow pop-ups</strong> for this site so the sign-in window can open.
@@ -360,25 +363,6 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
                 The AI is a study aid, not a pastor · Scripture is the final authority
               </p>
             </>
-          ) : (
-            <>
-              <div className="flex items-center gap-2">
-                <span className="text-lg">⚠️</span>
-                <p className="text-xs font-bold text-red-400/80 uppercase tracking-wider">
-                  AI Service Unavailable
-                </p>
-              </div>
-              <p className="text-xs text-stone-400 leading-relaxed">
-                The AI service failed to load. Please check your internet connection and refresh the page.
-              </p>
-              <button
-                onClick={() => { setPuterStatus('checking'); getPuterAuthState().then(s => setPuterStatus(s)); }}
-                className="w-full min-h-[44px] border border-white/10 text-stone-500 text-[10px] font-bold uppercase tracking-widest rounded-xl hover:text-white hover:border-white/20 transition-colors"
-              >
-                Retry
-              </button>
-            </>
-          )}
         </div>
       )}
 
@@ -425,13 +409,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
               e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
             }}
             onKeyDown={handleKeyDown}
-            placeholder={
-              loadFailed
-                ? 'The study helper is unavailable. Refresh, then try again.'
-                : puterStatus === 'checking'
-                  ? 'Connecting…'
-                  : `${MODE_LABELS[localMode]?.label ?? 'Ask'} mode — type your question… (Enter to send)`
-            }
+            placeholder={`${MODE_LABELS[localMode]?.label ?? 'Ask'} mode — type your question… (Enter to send)`}
             disabled={inputDisabled}
             rows={1}
             className="flex-1 px-4 py-3 bg-black/40 border border-white/10 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#D4AF37] text-stone-200 bible-font text-base resize-none disabled:opacity-40 leading-relaxed"

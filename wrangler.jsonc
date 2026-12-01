@@ -56,6 +56,28 @@
     "APP_URL": "https://holybiblegpt.com",
     "GIFT_URL": "https://donate.stripe.com/3cIcN57qad0l3bA6gAcEw00"
   },
+  // Workers AI answers /api/ask for every visitor without an account.
+  // Free on the Workers Free plan up to 10,000 neurons a day (about 140
+  // answers with the model in src/api/ask.mjs); past that, Workers AI returns
+  // an error until 00:00 UTC and the app shows a "try again later" message.
+  // No dashboard toggle is needed.
+  "ai": {
+    "binding": "AI"
+  },
+  // Rate limits for /api/ask. Counts are per Cloudflare location and
+  // approximate. namespace_id is any integer unique within this account.
+  "ratelimits": [
+    {
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "2601",
+      "simple": { "limit": 6, "period": 60 }
+    },
+    {
+      "name": "AI_GLOBAL_RATE_LIMITER",
+      "namespace_id": "2602",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
   // Same hour as the old Vercel cron (13:00 UTC). The scheduled handler
   // skips the send when the VAPID secrets are missing, and it does not throw.
   "triggers": {

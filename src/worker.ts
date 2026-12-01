@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/cloudflare";
 import { runScheduledPush } from "./api/push.mjs";
 import { handleApi } from "./api/router.mjs";
+import { buildSystemPrompt } from "../services/aiPrompt";
 import { resolveDocumentRequest } from "../services/routes.mjs";
 import { notFoundDocument } from "./notFoundPage.mjs";
 import { cloudflareSentryOptions, sentryDsnFrom } from "./sentryConfig";
@@ -14,6 +15,9 @@ import { cloudflareSentryOptions, sentryDsnFrom } from "./sentryConfig";
  *     → Set ESV_API_KEY as a Cloudflare Secret:
  *         wrangler secret put ESV_API_KEY
  *     → Falls back with 503 when the key is not configured.
+ *   POST /api/ask
+ *     → Study helper on Workers AI (binding AI). No sign-in. Rate limited
+ *       per IP and site-wide. See src/api/ask.mjs.
  *   /api/sync-pull, /api/sync-push, /api/get-status, /api/check-status,
  *   /api/get-usage, /api/increment-usage
  *     → Puter-verified account routes. Storage is D1 (binding DB).
@@ -34,8 +38,17 @@ import { cloudflareSentryOptions, sentryDsnFrom } from "./sentryConfig";
  * still use the prerendered file or the SPA shell.
  */
 
+interface RateLimiterLike {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface Env {
   ESV_API_KEY?: string;
+  // Workers AI. Answers /api/ask for every visitor, no account needed.
+  AI?: { run(model: string, inputs: Record<string, unknown>): Promise<unknown> };
+  // Workers rate limiting bindings for /api/ask. Missing skips the check.
+  AI_RATE_LIMITER?: RateLimiterLike;
+  AI_GLOBAL_RATE_LIMITER?: RateLimiterLike;
   // Set with `npx wrangler secret put SENTRY_DSN`. Empty disables Sentry.
   SENTRY_DSN?: string;
   // Present only after wrangler.jsonc binds D1. Missing is safe.
@@ -206,7 +219,7 @@ const worker = {
 
     if (url.pathname.startsWith('/api/')) {
       try {
-        const response = await handleApi(request, env);
+        const response = await handleApi(request, env, { buildSystemPrompt });
         if (response) return response;
       } catch (err) {
         console.error(JSON.stringify({ message: 'api failed', path: url.pathname }));
