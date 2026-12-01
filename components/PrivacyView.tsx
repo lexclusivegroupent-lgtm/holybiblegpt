@@ -26,7 +26,7 @@ const PrivacyView: React.FC = () => {
     <div className="flex-1 min-h-0 overflow-y-auto px-6 py-12 max-w-2xl mx-auto w-full space-y-8">
       <header className="text-center space-y-4">
         <h1 className="accent-font text-3xl font-bold gold-gradient-text uppercase tracking-widest">Privacy Policy</h1>
-        <p className="text-[10px] text-stone-500 uppercase tracking-widest">By The Christian's Deck · 10 Nov 2026</p>
+        <p className="text-[10px] text-stone-500 uppercase tracking-widest">By The Christian's Deck · 1 Dec 2026</p>
       </header>
 
       <article className="space-y-8 text-sm text-stone-300 leading-relaxed">
@@ -69,7 +69,7 @@ const PrivacyView: React.FC = () => {
             If you subscribe, card details are entered on Stripe's page. This app stores the Stripe customer id, not the card number. The Stripe account name is not set in this site's code, so it is not stated here. A one-time journal purchase is also paid on Stripe's page. This site does not keep that card number. The file is offered only after Stripe reports the payment as paid.
           </p>
           <p>
-            The build loads Vercel Analytics. When that script runs, Vercel receives a page view. It does not receive the text of a prayer.
+            The site no longer loads Vercel Analytics. Page views are measured with Cloudflare Web Analytics, which is cookieless. It does not receive the text of a prayer.
           </p>
         </section>
 
@@ -89,7 +89,7 @@ const PrivacyView: React.FC = () => {
             If you live in California, the CCPA/CPRA gives you the rights below.
           </p>
           <p>
-            Categories collected: identifiers (a Puter username, a Stripe customer id, and a push subscription if you turn daily verses on); commercial information (whether a Plus subscription is active; card numbers stay on Stripe's page); internet activity (a page view through Vercel Analytics, and the book and chapter sent to bible-api.com); and content you write (notes, prayers, highlights, bookmarks, settings, and chat). A prayer can show religious belief.
+            Categories collected: identifiers (a Puter username, a Stripe customer id, and a push subscription if you turn daily verses on); commercial information (whether a Plus subscription is active; card numbers stay on Stripe's page); internet activity (a page view through Cloudflare Web Analytics, and the book and chapter sent to bible-api.com); and content you write (notes, prayers, highlights, bookmarks, settings, and chat). A prayer can show religious belief.
           </p>
           <p>
             We do not sell personal information. We do not share it for cross-context behavioral advertising.
