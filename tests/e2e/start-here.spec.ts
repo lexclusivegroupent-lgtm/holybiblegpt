@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockAsk } from './askMock';
 
 async function installPuter(page: Page, { accepted }: { accepted: boolean }) {
   await page.addInitScript((isAccepted) => {
@@ -56,6 +57,7 @@ test('the home screen leads with a question box and a King James link', async ({
 
 test('asking from the home screen opens /study and answers', async ({ page }) => {
   await installPuter(page, { accepted: true });
+  await mockAsk(page, 'Peace I leave with you.');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await settle(page);

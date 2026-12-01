@@ -1,7 +1,8 @@
 
-import { GLOBAL_BEHAVIOR, MODE_PROMPTS, MODE_LABELS } from "../constants";
 import { AppMode, Translation } from "../types";
-import { groundUserMessage } from "./bibleService";
+import { getVerseText, groundUserMessage } from "./bibleService";
+import { buildSystemPrompt } from "./aiPrompt";
+import { checkQuotations, quotationNote } from "./scriptureGrounding.mjs";
 import {
   classifySignInError,
   clearReturnPath,
@@ -205,6 +206,155 @@ const classifyError = (error: any): string => {
   return 'AI is temporarily unavailable. Please try again in a moment.';
 };
 
+// ── Server study helper (/api/ask, Workers AI) ──────────────────────────────
+// Every visitor gets answers from the Worker, with no account and no pop-up.
+// Puter is only a fallback for readers who are already signed in.
+
+export class AskError extends Error {
+  code: string;
+  status: number;
+  constructor(message: string, code: string, status: number) {
+    super(message);
+    this.name = 'AskError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+const ASK_FIRST_BYTE_MS = 20_000;
+const ASK_TOTAL_MS = 90_000;
+const SERVER_UNAVAILABLE =
+  'The study helper is unavailable right now. Please try again in a moment. You can still read and search the whole Bible.';
+
+// Pull text out of one Workers AI stream event. Handles the classic
+// {"response": "..."} shape and the OpenAI-style {"choices":[{"delta":...}]}.
+export const textFromAiEvent = (data: string): string => {
+  if (!data || data === '[DONE]') return '';
+  try {
+    const parsed = JSON.parse(data);
+    const piece =
+      parsed?.response ??
+      parsed?.choices?.[0]?.delta?.content ??
+      parsed?.choices?.[0]?.text ??
+      '';
+    return typeof piece === 'string' ? piece : '';
+  } catch {
+    return '';
+  }
+};
+
+const askServer = async (
+  body: Record<string, unknown>,
+  onChunk: (text: string) => void
+): Promise<string> => {
+  const controller = new AbortController();
+  let firstByte = false;
+  const firstTimer = setTimeout(() => { if (!firstByte) controller.abort(); }, ASK_FIRST_BYTE_MS);
+  const totalTimer = setTimeout(() => controller.abort(), ASK_TOTAL_MS);
+  let fullText = '';
+  try {
+    let res: Response;
+    try {
+      res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch (e: any) {
+      if (e?.name === 'AbortError') {
+        throw new AskError('The study helper took too long to start. Please try again.', 'timeout', 0);
+      }
+      throw new AskError('Connection issue. Please check your internet connection and try again.', 'network', 0);
+    }
+
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok) {
+      let message = SERVER_UNAVAILABLE;
+      let code = 'unavailable';
+      if (type.includes('application/json')) {
+        try {
+          const payload = await res.json();
+          if (typeof payload?.error === 'string') message = payload.error;
+          if (typeof payload?.code === 'string') code = payload.code;
+        } catch { /* keep the default */ }
+      }
+      throw new AskError(message, code, res.status);
+    }
+
+    if (type.includes('application/json')) {
+      const payload = await res.json();
+      const text = typeof payload?.response === 'string' ? payload.response : '';
+      if (!text.trim()) throw new AskError(SERVER_UNAVAILABLE, 'empty', res.status);
+      firstByte = true;
+      onChunk(text);
+      return text;
+    }
+
+    if (!res.body) throw new AskError(SERVER_UNAVAILABLE, 'empty', res.status);
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      firstByte = true;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split(/\r?\n/);
+      buffer = events.pop() ?? '';
+      for (const line of events) {
+        if (!line.startsWith('data:')) continue;
+        const piece = textFromAiEvent(line.slice(5).trim());
+        if (piece) {
+          fullText += piece;
+          onChunk(fullText);
+        }
+      }
+    }
+    if (buffer.startsWith('data:')) {
+      const piece = textFromAiEvent(buffer.slice(5).trim());
+      if (piece) { fullText += piece; onChunk(fullText); }
+    }
+    if (!fullText.trim()) throw new AskError(SERVER_UNAVAILABLE, 'empty', 200);
+    return fullText;
+  } catch (e: any) {
+    if (e instanceof AskError) throw e;
+    if (fullText.trim()) return fullText; // keep a partial answer if the stream broke late
+    if (e?.name === 'AbortError') {
+      throw new AskError('The study helper took too long to respond. Please try again.', 'timeout', 0);
+    }
+    throw new AskError(SERVER_UNAVAILABLE, 'stream', 0);
+  } finally {
+    clearTimeout(firstTimer);
+    clearTimeout(totalTimer);
+  }
+};
+
+// True only when Puter is already loaded and signed in. Never loads Puter
+// and never opens a sign-in window.
+const puterAlreadySignedIn = (): boolean => {
+  try {
+    return Boolean(window.puter?.auth?.isSignedIn?.());
+  } catch {
+    return false;
+  }
+};
+
+// Check the answer's quotations against the stored Bible. Any that do not
+// match word for word get a short note at the end of the answer.
+const withQuotationCheck = async (answer: string, translation: Translation): Promise<string> => {
+  try {
+    const usable = translation === Translation.WEB ? Translation.WEB : Translation.KJV;
+    const result = await checkQuotations(answer, async (book: string, chapter: string) => {
+      const verses = await getVerseText(usable, book, chapter);
+      return verses.filter(v => !v.isNotice).map(v => ({ number: v.number, text: v.text }));
+    }, usable);
+    return result.unverified.length ? `${answer}${quotationNote(result.unverified.length, usable)}` : answer;
+  } catch {
+    return answer;
+  }
+};
+
 export const sendMessageStream = async (
   mode: AppMode,
   translation: Translation,
@@ -222,67 +372,34 @@ export const sendMessageStream = async (
     };
   }
 
-  const modeLabel = MODE_LABELS[mode]?.label ?? 'General';
-  const systemContent = [
-    GLOBAL_BEHAVIOR(translation),
-    "---",
-    `ACTIVE STUDY MODE: ${modeLabel}`,
-    "Follow the instruction below for this response's format and focus. Maintain all Scripture accuracy and quotation rules above. When this mode calls for a different structure, use the mode format instead of the default 4-step structure:",
-    MODE_PROMPTS[mode] ?? MODE_PROMPTS[AppMode.CHAT],
-    kidsMode
-      ? "SPECIAL INSTRUCTION: The user is a young child. Use ONLY very simple words and very short sentences. A warm, loving, gentle tone. Avoid all adult, complex, or frightening content."
-      : "",
-  ].filter(Boolean).join("\n\n");
+  // ── Attempt 1: the site's own study helper (no account needed) ──────────
+  let serverError: AskError | null = null;
+  try {
+    const text = await askServer({
+      mode,
+      translation,
+      kidsMode,
+      messages: groundedHistory.slice(-10).map(h => ({ role: h.role, content: h.content.slice(0, 12_000) })),
+    }, onChunk);
+    const checked = await withQuotationCheck(text, translation);
+    if (checked !== text) onChunk(checked);
+    return checked;
+  } catch (e: any) {
+    serverError = e instanceof AskError ? e : new AskError(SERVER_UNAVAILABLE, 'unknown', 0);
+    console.warn('[HolyBibleGPT] Study helper failed:', serverError.code, serverError.status);
+  }
+
+  // ── Attempt 2: Puter, only for readers already signed in ────────────────
+  if (!puterAlreadySignedIn()) {
+    throw new Error(serverError.message);
+  }
 
   const messages: Array<{ role: string; content: string }> = [
-    { role: "system", content: systemContent },
+    { role: "system", content: buildSystemPrompt(mode, translation, kidsMode) },
     ...groundedHistory.map(h => ({ role: h.role, content: h.content })),
   ];
 
-  const puter = await waitForPuter();
-
-  // ── Attempt 1: streaming ─────────────────────────────────────────────────
-  try {
-    const response = await withTimeout(
-      puter.ai.chat(messages, { model: "gpt-4o-mini", stream: true }),
-      30_000,
-      'The AI took too long to respond. Please try again.'
-    );
-
-    let fullText = "";
-
-    if (response != null && typeof (response as any)[Symbol.asyncIterator] === "function") {
-      for await (const chunk of response as AsyncIterable<any>) {
-        const text =
-          chunk?.text ??
-          chunk?.choices?.[0]?.delta?.content ??
-          "";
-        if (text) {
-          fullText += text;
-          onChunk(fullText);
-        }
-      }
-    } else {
-      const text =
-        (response as any)?.message?.content?.[0]?.text ??
-        (response as any)?.choices?.[0]?.message?.content ??
-        (response as any)?.text ??
-        String(response ?? "");
-      fullText = text;
-      if (fullText) onChunk(fullText);
-    }
-
-    if (fullText.trim()) return fullText;
-    throw new Error("empty_stream");
-  } catch (streamErr: any) {
-    console.warn("[HolyBibleGPT] Streaming attempt failed:", {
-      message: streamErr?.message,
-      name: streamErr?.name,
-      raw: streamErr,
-    });
-  }
-
-  // ── Attempt 2: non-streaming fallback ────────────────────────────────────
+  const puter = window.puter!;
   try {
     const response = await withTimeout(
       puter.ai.chat(messages, { model: "gpt-4o-mini", stream: false }),
@@ -297,17 +414,14 @@ export const sendMessageStream = async (
       String(response ?? "");
 
     if (text.trim()) {
-      onChunk(text);
-      return text;
+      const checked = await withQuotationCheck(text, translation);
+      onChunk(checked);
+      return checked;
     }
     throw new Error("Empty response from AI");
   } catch (error: any) {
-    console.error("[HolyBibleGPT] Both AI attempts failed:", {
-      message: error?.message,
-      name: error?.name,
-      stack: error?.stack,
-      raw: error,
-    });
-    throw new Error(classifyError(error));
+    console.error("[HolyBibleGPT] Fallback AI failed:", { message: error?.message, name: error?.name });
+    // The study helper's own message is clearer than a Puter error.
+    throw new Error(serverError.message || classifyError(error));
   }
 };

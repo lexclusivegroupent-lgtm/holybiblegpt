@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mockAsk } from './askMock';
 
 async function installPuter(page: Page, signedIn: boolean) {
   await page.addInitScript((startSignedIn) => {
@@ -84,6 +85,7 @@ test.describe('signed out', () => {
   });
 
   test('reading, reference search, and the study helper work without an account', async ({ page }) => {
+    await mockAsk(page, 'Peace I leave with you.');
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/bible/genesis/1');
     await settle(page);

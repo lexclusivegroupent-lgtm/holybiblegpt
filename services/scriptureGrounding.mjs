@@ -317,3 +317,74 @@ export function formatRetrievedBlock(translation, lines, reason) {
     lines.join("\n\n"),
   ].join("\n");
 }
+
+// ── Quotation check ─────────────────────────────────────────────────────────
+// Finds quotations in an answer that carry a reference and a translation label,
+// for example:
+//   "Fear thou not; for I am with thee"
+//   — Isaiah 41:10 (KJV)
+// and compares the quoted words with the stored Bible text. Punctuation and
+// capital letters are ignored; the words must match in order. "..." or "…"
+// inside a quotation splits it into parts that must each match.
+
+const QUOTE_PATTERN = /["“]([^"“”\n]{6,}?)["”][ \t]*(?:\r?\n[ \t]*)?[—–-]{1,2}[ \t]*((?:[1-3][ \t]*)?[A-Za-z][A-Za-z ]*?)[ \t]+(\d{1,3}):(\d{1,3})(?:[ \t]*[-–][ \t]*(\d{1,3}))?[ \t]*\((KJV|WEB|ESV)\)/g;
+
+export function normalizeForQuoteCheck(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[^a-z0-9' ]+/g, " ")
+    .replace(/'/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function findQuotations(answer) {
+  const found = [];
+  QUOTE_PATTERN.lastIndex = 0;
+  for (const match of String(answer || "").matchAll(QUOTE_PATTERN)) {
+    const start = parseInt(match[4], 10);
+    const end = match[5] ? Math.max(start, parseInt(match[5], 10)) : start;
+    found.push({
+      quote: match[1],
+      book: canonicalBook(match[2]),
+      chapter: match[3],
+      start,
+      end: Math.min(end, start + 30),
+      label: match[6],
+      reference: `${canonicalBook(match[2])} ${match[3]}:${match[4]}${match[5] ? `-${match[5]}` : ""}`,
+    });
+  }
+  return found;
+}
+
+// lookup(book, chapter) resolves to [{ number, text }] from the stored Bible.
+export async function checkQuotations(answer, lookup, translation = "KJV") {
+  const quotes = findQuotations(answer);
+  const verified = [];
+  const unverified = [];
+  for (const q of quotes) {
+    let ok = false;
+    if (q.label === translation) {
+      let verses = [];
+      try {
+        verses = (await lookup(q.book, q.chapter)) || [];
+      } catch {
+        verses = [];
+      }
+      const passage = normalizeForQuoteCheck(
+        verses.filter((v) => v.number >= q.start && v.number <= q.end).map((v) => v.text).join(" ")
+      );
+      const parts = q.quote.split(/\.{3}|…/).map(normalizeForQuoteCheck).filter(Boolean);
+      ok = Boolean(passage) && parts.length > 0 && parts.every((part) => passage.includes(part));
+    }
+    (ok ? verified : unverified).push(q);
+  }
+  return { verified, unverified };
+}
+
+export function quotationNote(count, translation = "KJV") {
+  const name = translation === "WEB" ? "World English Bible" : "King James";
+  const which = count === 1 ? "One quotation above does" : `${count} quotations above do`;
+  return `\n\nQUOTATION CHECK\n${which} not match the stored ${name} text word for word. Open the passage in the reader and read it there. Scripture is the final authority.`;
+}

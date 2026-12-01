@@ -4,6 +4,7 @@ holybiblegpt.com is the Worker `holybiblegpt`. Sync and the usage counter run in
 
 | Path | Method | Auth |
 | --- | --- | --- |
+| `/api/ask` | POST | No auth, same-site only. Body `{ mode, translation, kidsMode, messages }` (user and assistant turns only). Streams Workers AI server-sent events. `429` with `Retry-After: 60` when rate limited. JSON `{ code, error }` on failure. |
 | `/api/sync-pull` | GET | Puter bearer token. `userId` must be that account. Plus only (stored as `pro`). |
 | `/api/sync-push` | POST | Same. Body `{ userId, data }`. Plus only. |
 | `/api/get-status` | GET | Same. `{ status: "pro" \| "free" }`. |
@@ -67,3 +68,11 @@ BHs3h3Uf6SZS0-lWBqR8N4exZYiTg9wO_omqKyVt7zApL9uW0qJy4K6itjh2O0b7-HlO2TJwuk6ealDF
 A Workers Free plan allows 50 external subrequests and very little CPU per cron run. A large subscriber list needs a Workers Paid plan. The send stops counting a subscription as live when the push service responds `404` or `410`.
 
 `wrangler secret put` publishes a new Worker version. Set secrets after the D1 binding is in the config you intend to deploy, or set them again after that deploy so the version that is live has both.
+
+## Study helper (`/api/ask`)
+
+- Model: `@cf/meta/llama-4-scout-17b-16e-instruct` on Workers AI, binding `AI`. The system prompt (`services/aiPrompt.ts`) is built in the Worker from the mode. Callers cannot send a system message.
+- The browser grounds the question with the stored KJV or WEB lines before sending, the same as before. After the answer, `checkQuotations` in `services/scriptureGrounding.mjs` compares each labeled quotation with the stored text and adds a QUOTATION CHECK note when one does not match word for word.
+- Rate limits: `AI_RATE_LIMITER` 6 questions a minute per IP, `AI_GLOBAL_RATE_LIMITER` 60 a minute site-wide (Workers rate limiting bindings, per location and approximate).
+- Cost: Workers AI includes 10,000 neurons a day. One answer is about 70 neurons, so roughly 140 answers a day. On the Workers Free plan, Workers AI returns an error after that until 00:00 UTC and the app says to try later. On Workers Paid, usage past the free amount is billed at $0.011 per 1,000 neurons.
+- The question text is never logged. Logs keep the mode, turn count, and timing.

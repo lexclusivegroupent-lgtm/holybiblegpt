@@ -136,3 +136,53 @@ test("the study reply hides pray and share actions on a refusal", () => {
   assert.match(bubble, /Share as Image/);
   assert.match(chat, /if \(isRefusalOrFallback\(messageText\)\) return;/);
 });
+
+import { checkQuotations, findQuotations, normalizeForQuoteCheck, quotationNote } from "./scriptureGrounding.mjs";
+
+const storedKjv = JSON.parse(readFileSync(new URL("../public/bible/kjv.json", import.meta.url), "utf8"));
+const lookupKjv = async (book, chapter) =>
+  storedKjv.find((c) => c.book === book && String(c.chapter) === String(chapter))?.verses ?? [];
+
+test("quotations that match the stored KJV word for word pass", async () => {
+  const answer = [
+    "SCRIPTURE",
+    '"Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness."',
+    "— Isaiah 41:10 (KJV)",
+    "",
+    '"What time I am afraid, I will trust in thee." — Psalm 56:3 (KJV)',
+    '"Jesus wept." — John 11:35 (KJV)',
+    '"Be careful for nothing; but in every thing by prayer and supplication ... let your requests be made known unto God."',
+    "— Philippians 4:6-7 (KJV)",
+  ].join("\n");
+  const found = findQuotations(answer);
+  assert.equal(found.length, 4);
+  assert.equal(found[1].book, "Psalms");
+  const result = await checkQuotations(answer, lookupKjv, "KJV");
+  assert.equal(result.unverified.length, 0, JSON.stringify(result.unverified));
+  assert.equal(result.verified.length, 4);
+});
+
+test("modernized, misattributed, or mislabeled quotations are caught", async () => {
+  const answer = [
+    '"For God so loved the world that he gave his only Son"',
+    "— John 3:16 (KJV)",
+    '"Jesus wept." — John 11:36 (KJV)',
+    '"For God so loved the world" — John 3:16 (ESV)',
+    '"In the beginning God created the heaven and the earth." — Hezekiah 1:1 (KJV)',
+  ].join("\n");
+  const result = await checkQuotations(answer, lookupKjv, "KJV");
+  assert.equal(result.verified.length, 0);
+  assert.equal(result.unverified.length, 4);
+});
+
+test("an answer with no labeled quotation has nothing to check", async () => {
+  const result = await checkQuotations("I cannot establish that from Scripture.", lookupKjv, "KJV");
+  assert.deepEqual(result, { verified: [], unverified: [] });
+});
+
+test("the quotation note points back to Scripture", () => {
+  assert.match(quotationNote(1), /One quotation above does not match the stored King James text word for word/);
+  assert.match(quotationNote(2), /2 quotations above do not match/);
+  assert.match(quotationNote(1), /Scripture is the final authority/);
+  assert.equal(normalizeForQuoteCheck("Thou, O LORD—art ‘holy’!"), "thou o lord art holy");
+});
