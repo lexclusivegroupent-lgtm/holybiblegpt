@@ -112,13 +112,15 @@ function classifyAiError(err) {
   return { kind: 'unavailable', status: 502 };
 }
 
-async function underLimit(limiter, key) {
+async function underLimit(limiter, key, name) {
   if (!limiter || typeof limiter.limit !== 'function') return true;
   try {
     const { success } = await limiter.limit({ key });
+    if (success === false) console.log(JSON.stringify({ message: 'ask rate limited', limiter: name }));
     return success !== false;
-  } catch {
+  } catch (err) {
     // A limiter outage should not take the study helper down.
+    console.warn(JSON.stringify({ message: 'ask rate limiter failed', limiter: name, error: String(err?.message ?? err).slice(0, 120) }));
     return true;
   }
 }
@@ -140,10 +142,10 @@ export async function handleAskApi(request, env, deps = {}) {
     return errorResponse('unavailable', 503);
   }
 
-  if (!(await underLimit(env.AI_RATE_LIMITER, `ask:${clientKey(request)}`))) {
+  if (!(await underLimit(env.AI_RATE_LIMITER, `ask:${clientKey(request)}`, 'ip'))) {
     return errorResponse('rateLimited', 429, { 'Retry-After': '60' });
   }
-  if (!(await underLimit(env.AI_GLOBAL_RATE_LIMITER, 'ask:all'))) {
+  if (!(await underLimit(env.AI_GLOBAL_RATE_LIMITER, 'ask:all', 'site'))) {
     return errorResponse('busy', 429, { 'Retry-After': '60' });
   }
 
