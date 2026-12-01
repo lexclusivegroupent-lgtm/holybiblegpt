@@ -73,6 +73,6 @@ A Workers Free plan allows 50 external subrequests and very little CPU per cron 
 
 - Model: `@cf/meta/llama-4-scout-17b-16e-instruct` on Workers AI, binding `AI`. The system prompt (`services/aiPrompt.ts`) is built in the Worker from the mode. Callers cannot send a system message.
 - The browser grounds the question with the stored KJV or WEB lines before sending, the same as before. After the answer, `checkQuotations` in `services/scriptureGrounding.mjs` compares each labeled quotation with the stored text and adds a QUOTATION CHECK note when one does not match word for word.
-- Rate limits: `AI_RATE_LIMITER` 6 questions a minute per IP, `AI_GLOBAL_RATE_LIMITER` 60 a minute site-wide (Workers rate limiting bindings, per location and approximate).
+- Rate limits: `AI_RATE_LIMITER` 6 questions a minute per IP, `AI_GLOBAL_RATE_LIMITER` 60 a minute site-wide (Workers rate limiting bindings, per location and approximate). A backup in-memory limit of 6 a minute per IP per Worker instance catches fast bursts the binding lets through. The `X-Ask-Limit` response header shows the result of each check.
 - Cost: Workers AI includes 10,000 neurons a day. One answer is about 70 neurons, so roughly 140 answers a day. On the Workers Free plan, Workers AI returns an error after that until 00:00 UTC and the app says to try later. On Workers Paid, usage past the free amount is billed at $0.011 per 1,000 neurons.
 - The question text is never logged. Logs keep the mode, turn count, and timing.

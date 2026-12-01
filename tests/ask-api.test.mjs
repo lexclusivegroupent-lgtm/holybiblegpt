@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handleApi } from '../src/api/router.mjs';
-import { ASK_MODEL, parseAskBody } from '../src/api/ask.mjs';
+import { ASK_MODEL, LOCAL_LIMIT, localLimit, parseAskBody, resetLocalLimit } from '../src/api/ask.mjs';
+
+test.beforeEach(() => resetLocalLimit());
 
 const SYSTEM = 'SYSTEM PROMPT: Scripture is the final authority.';
 const deps = { buildSystemPrompt: (mode, translation, kids) => `${SYSTEM} mode=${mode} t=${translation} kids=${kids}` };
@@ -192,4 +194,21 @@ test('wrangler.jsonc binds Workers AI and both rate limiters', () => {
     assert.match(r.namespace_id, /^\d+$/);
     assert.ok([10, 60].includes(r.simple.period));
   }
+});
+
+test('a burst from one IP is stopped even when the binding lets it through', async () => {
+  const AI = fakeAi();
+  const env = { AI, AI_RATE_LIMITER: limiter(1000) };
+  const codes = [];
+  for (let i = 0; i < LOCAL_LIMIT + 2; i++) codes.push((await handleApi(ask(question), env, deps)).status);
+  assert.deepEqual(codes, [...Array(LOCAL_LIMIT).fill(200), 429, 429]);
+  assert.equal(AI.calls.length, LOCAL_LIMIT);
+  assert.equal((await handleApi(ask(question, { ip: '198.51.100.20' }), env, deps)).status, 200);
+});
+
+test('the backup limit frees up after a minute', () => {
+  const t = 1_000_000;
+  for (let i = 0; i < LOCAL_LIMIT; i++) assert.equal(localLimit('k', t + i), true);
+  assert.equal(localLimit('k', t + 10), false);
+  assert.equal(localLimit('k', t + 60_001), true);
 });

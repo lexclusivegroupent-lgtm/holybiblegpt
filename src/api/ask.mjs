@@ -112,6 +112,32 @@ function classifyAiError(err) {
   return { kind: 'unavailable', status: 502 };
 }
 
+// Backup limit inside this Worker instance: the same IP may ask
+// LOCAL_LIMIT questions per minute on one instance. The rate limiting binding
+// is the main limit, but its counts are approximate and update in the
+// background, so a fast burst can get through it.
+export const LOCAL_LIMIT = 6;
+const LOCAL_WINDOW_MS = 60_000;
+const LOCAL_MAX_KEYS = 5_000;
+const localHits = new Map();
+
+export function localLimit(key, now = Date.now()) {
+  const recent = (localHits.get(key) ?? []).filter((t) => now - t < LOCAL_WINDOW_MS);
+  if (recent.length >= LOCAL_LIMIT) {
+    localHits.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  localHits.delete(key);
+  localHits.set(key, recent);
+  while (localHits.size > LOCAL_MAX_KEYS) localHits.delete(localHits.keys().next().value);
+  return true;
+}
+
+export function resetLocalLimit() {
+  localHits.clear();
+}
+
 // Returns 'ok', 'limited', 'error', or 'off'. Only 'limited' blocks.
 async function checkLimit(limiter, key, name) {
   if (!limiter) return 'off';
@@ -146,7 +172,11 @@ export async function handleAskApi(request, env, deps = {}) {
     return errorResponse('unavailable', 503);
   }
 
-  const ipLimit = await checkLimit(env.AI_RATE_LIMITER, `ask:${clientKey(request)}`, 'ip');
+  let ipLimit = await checkLimit(env.AI_RATE_LIMITER, `ask:${clientKey(request)}`, 'ip');
+  if (ipLimit !== 'limited' && !localLimit(clientKey(request))) {
+    console.log(JSON.stringify({ message: 'ask rate limited', limiter: 'local' }));
+    ipLimit = 'limited';
+  }
   const limitHeader = { 'X-Ask-Limit': `ip=${ipLimit}` };
   if (ipLimit === 'limited') {
     return errorResponse('rateLimited', 429, { 'Retry-After': '60', ...limitHeader });
