@@ -1,7 +1,6 @@
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { inject } from '@vercel/analytics';
 import '@fontsource/inter/300.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
@@ -23,9 +22,6 @@ void initClientSentry(import.meta.env.VITE_SENTRY_DSN);
 
 // If sign-in sent the browser away, come back to the page they were reading.
 restoreAuthReturnPath();
-
-// Page-view counts for the Vercel dashboard. Disclosed in the privacy policy.
-inject();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
