@@ -232,12 +232,14 @@ export const textFromAiEvent = (data: string): string => {
   if (!data || data === '[DONE]') return '';
   try {
     const parsed = JSON.parse(data);
-    const piece =
-      parsed?.response ??
-      parsed?.choices?.[0]?.delta?.content ??
-      parsed?.choices?.[0]?.text ??
-      '';
-    return typeof piece === 'string' ? piece : '';
+    // Prefer the OpenAI-style delta. Workers AI sometimes sends a number
+    // token in "response" as a JSON number (41, not "41"), so keep numbers.
+    const delta = parsed?.choices?.[0]?.delta?.content ?? parsed?.choices?.[0]?.text;
+    if (typeof delta === 'string') return delta;
+    const piece = parsed?.response;
+    if (typeof piece === 'string') return piece;
+    if (typeof piece === 'number' && Number.isFinite(piece)) return String(piece);
+    return '';
   } catch {
     return '';
   }
@@ -252,6 +254,16 @@ const askServer = async (
   const firstTimer = setTimeout(() => { if (!firstByte) controller.abort(); }, ASK_FIRST_BYTE_MS);
   const totalTimer = setTimeout(() => controller.abort(), ASK_TOTAL_MS);
   let fullText = '';
+  // Repaint at most every 80 ms. One React update per token made long
+  // answers finish seconds after the last token arrived on phones.
+  let flushTimer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+    if (fullText) onChunk(fullText);
+  };
+  const scheduleFlush = () => {
+    if (!flushTimer) flushTimer = setTimeout(flush, 80);
+  };
   try {
     let res: Response;
     try {
@@ -306,25 +318,28 @@ const askServer = async (
         if (!line.startsWith('data:')) continue;
         const piece = textFromAiEvent(line.slice(5).trim());
         if (piece) {
+          if (!fullText) { fullText = piece; flush(); continue; }
           fullText += piece;
-          onChunk(fullText);
+          scheduleFlush();
         }
       }
     }
     if (buffer.startsWith('data:')) {
       const piece = textFromAiEvent(buffer.slice(5).trim());
-      if (piece) { fullText += piece; onChunk(fullText); }
+      if (piece) fullText += piece;
     }
+    flush();
     if (!fullText.trim()) throw new AskError(SERVER_UNAVAILABLE, 'empty', 200);
     return fullText;
   } catch (e: any) {
     if (e instanceof AskError) throw e;
-    if (fullText.trim()) return fullText; // keep a partial answer if the stream broke late
+    if (fullText.trim()) { flush(); return fullText; } // keep a partial answer if the stream broke late
     if (e?.name === 'AbortError') {
       throw new AskError('The study helper took too long to respond. Please try again.', 'timeout', 0);
     }
     throw new AskError(SERVER_UNAVAILABLE, 'stream', 0);
   } finally {
+    if (flushTimer) clearTimeout(flushTimer);
     clearTimeout(firstTimer);
     clearTimeout(totalTimer);
   }

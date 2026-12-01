@@ -24,3 +24,12 @@ export async function mockAskError(page: Page, status: number, body: { code: str
     body: JSON.stringify(body),
   }));
 }
+
+// Workers AI sometimes sends a number token as a JSON number in "response".
+export async function mockAskTokens(page: Page, tokens: (string | number)[]) {
+  await page.route('**/api/ask', (route) => route.fulfill({
+    status: 200,
+    headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+    body: tokens.map((t) => `data: ${JSON.stringify({ response: t, p: 'x' })}\n\n`).join('') + 'data: [DONE]\n\n',
+  }));
+}

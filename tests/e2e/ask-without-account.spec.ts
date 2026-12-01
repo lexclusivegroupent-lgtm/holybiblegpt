@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockAsk, mockAskError } from './askMock';
+import { mockAsk, mockAskError, mockAskTokens } from './askMock';
 
 // A first-time visitor: not signed in. Any call into Puter's AI or sign-in
 // is recorded, because the study helper must not need either.
@@ -104,4 +104,17 @@ test('a signed-in reader falls back to Puter when the helper is down', async ({ 
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText('Answer from the signed-in backup.')).toBeVisible();
   expect((await puterCalls(page)).chat).toBe(1);
+});
+
+test('verse numbers sent as number tokens are kept', async ({ page }) => {
+  await installSignedOutPuter(page);
+  await mockAskTokens(page, ['SCRIPTURE\n"What time I am afraid, I will trust in thee."\n— Psalms ', 56, ':', 3, ' (KJV)\n\nRead Psalms ', 56, ' today.']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/study');
+  await settle(page);
+  await page.getByRole('textbox').fill('Fear');
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByText('— Psalms 56:3 (KJV)')).toBeVisible();
+  await expect(page.getByText('Read Psalms 56 today.')).toBeVisible();
+  await expect(page.getByText(/^Quotation check$/i)).toHaveCount(0);
 });
