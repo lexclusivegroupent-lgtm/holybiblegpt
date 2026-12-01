@@ -112,16 +112,20 @@ function classifyAiError(err) {
   return { kind: 'unavailable', status: 502 };
 }
 
-async function underLimit(limiter, key, name) {
-  if (!limiter || typeof limiter.limit !== 'function') return true;
+// Returns 'ok', 'limited', 'error', or 'off'. Only 'limited' blocks.
+async function checkLimit(limiter, key, name) {
+  if (!limiter) return 'off';
   try {
-    const { success } = await limiter.limit({ key });
-    if (success === false) console.log(JSON.stringify({ message: 'ask rate limited', limiter: name }));
-    return success !== false;
+    const outcome = await limiter.limit({ key });
+    if (outcome && outcome.success === false) {
+      console.log(JSON.stringify({ message: 'ask rate limited', limiter: name }));
+      return 'limited';
+    }
+    return 'ok';
   } catch (err) {
     // A limiter outage should not take the study helper down.
     console.warn(JSON.stringify({ message: 'ask rate limiter failed', limiter: name, error: String(err?.message ?? err).slice(0, 120) }));
-    return true;
+    return 'error';
   }
 }
 
@@ -142,11 +146,15 @@ export async function handleAskApi(request, env, deps = {}) {
     return errorResponse('unavailable', 503);
   }
 
-  if (!(await underLimit(env.AI_RATE_LIMITER, `ask:${clientKey(request)}`, 'ip'))) {
-    return errorResponse('rateLimited', 429, { 'Retry-After': '60' });
+  const ipLimit = await checkLimit(env.AI_RATE_LIMITER, `ask:${clientKey(request)}`, 'ip');
+  const limitHeader = { 'X-Ask-Limit': `ip=${ipLimit}` };
+  if (ipLimit === 'limited') {
+    return errorResponse('rateLimited', 429, { 'Retry-After': '60', ...limitHeader });
   }
-  if (!(await underLimit(env.AI_GLOBAL_RATE_LIMITER, 'ask:all', 'site'))) {
-    return errorResponse('busy', 429, { 'Retry-After': '60' });
+  const siteLimit = await checkLimit(env.AI_GLOBAL_RATE_LIMITER, 'ask:all', 'site');
+  limitHeader['X-Ask-Limit'] += `, site=${siteLimit}`;
+  if (siteLimit === 'limited') {
+    return errorResponse('busy', 429, { 'Retry-After': '60', ...limitHeader });
   }
 
   const body = await readJson(request, BODY_LIMIT);
@@ -177,6 +185,7 @@ export async function handleAskApi(request, env, deps = {}) {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
           'X-AI-Model': ASK_MODEL,
+          ...limitHeader,
         },
       });
     }

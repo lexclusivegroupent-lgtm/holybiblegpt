@@ -115,6 +115,7 @@ test('each IP is rate limited and gets a clear 429', async () => {
   const blocked = await handleApi(ask(question), env, deps);
   assert.equal(blocked.status, 429);
   assert.equal(blocked.headers.get('retry-after'), '60');
+  assert.equal(blocked.headers.get('x-ask-limit'), 'ip=limited');
   const body = await blocked.json();
   assert.equal(body.code, 'rate_limited');
   assert.match(body.error, /wait a minute/);
@@ -133,7 +134,9 @@ test('the site-wide limit returns busy', async () => {
 
 test('a limiter error does not block questions', async () => {
   const env = { AI: fakeAi(), AI_RATE_LIMITER: { async limit() { throw new Error('down'); } } };
-  assert.equal((await handleApi(ask(question), env, deps)).status, 200);
+  const res = await handleApi(ask(question), env, deps);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('x-ask-limit'), 'ip=error, site=off');
 });
 
 test('Workers AI daily limit and outages return friendly JSON', async () => {
