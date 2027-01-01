@@ -21,7 +21,7 @@ test('the service worker is present for offline fallback', () => {
   assert.match(source, /caches\.open/);
 });
 
-test('assetlinks.json is a Digital Asset Links template with a marked placeholder', () => {
+test('assetlinks.json delegates holybiblegpt.com to the Play app-signing certificate', () => {
   const raw = readFileSync(new URL('../public/.well-known/assetlinks.json', import.meta.url), 'utf8');
   const statements = JSON.parse(raw);
   assert.equal(statements.length, 1);
@@ -29,8 +29,7 @@ test('assetlinks.json is a Digital Asset Links template with a marked placeholde
   assert.equal(statements[0].target.namespace, 'android_app');
   assert.equal(statements[0].target.package_name, 'com.christiansdeck.holybiblegpt');
   assert.deepEqual(statements[0].target.sha256_cert_fingerprints, [
-    'REPLACE_WITH_PLAY_APP_SIGNING_SHA256',
+    'A7:55:5C:F1:18:42:00:3A:5E:24:34:50:DB:A3:41:9B:38:B2:61:2A:E4:91:CF:EE:2E:16:1A:63:19:23:D6:2C',
   ]);
-  assert.match(raw, /REPLACE_WITH_PLAY_APP_SIGNING_SHA256/);
-  assert.doesNotMatch(raw, /([0-9A-F]{2}:){31}[0-9A-F]{2}/);
+  assert.doesNotMatch(raw, /REPLACE_WITH_PLAY_APP_SIGNING_SHA256/);
 });
