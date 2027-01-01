@@ -1,0 +1,98 @@
+plugins {
+    id "com.android.application"
+}
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def envOrProp = { String envName, String propName ->
+    def fromEnv = System.getenv(envName)
+    if (fromEnv != null && !fromEnv.trim().isEmpty()) {
+        return fromEnv.trim()
+    }
+    def fromFile = keystoreProperties.getProperty(propName)
+    if (fromFile != null && !fromFile.trim().isEmpty()) {
+        return fromFile.trim()
+    }
+    return null
+}
+
+def releaseStorePath = envOrProp("ANDROID_KEYSTORE_PATH", "storeFile")
+def releaseStorePassword = envOrProp("ANDROID_KEYSTORE_PASSWORD", "storePassword")
+def releaseKeyAlias = envOrProp("ANDROID_KEYSTORE_ALIAS", "keyAlias")
+def releaseKeyPassword = envOrProp("ANDROID_KEY_PASSWORD", "keyPassword")
+def releaseStoreFile = releaseStorePath ? file(releaseStorePath) : null
+def hasReleaseSigning = releaseStoreFile != null &&
+        releaseStoreFile.exists() &&
+        releaseStorePassword &&
+        releaseKeyAlias &&
+        releaseKeyPassword
+
+android {
+    namespace "com.christiansdeck.holybiblegpt"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.christiansdeck.holybiblegpt"
+        minSdk 24
+        targetSdk 36
+        versionCode 100
+        versionName "2.0"
+        resConfigs "en"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile releaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ""
+            versionNameSuffix "-debug"
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging false
+        }
+    }
+
+    bundle {
+        language {
+            enableSplit false
+        }
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+    implementation "androidx.browser:browser:1.8.0"
+    implementation "androidx.core:core:1.16.0"
+}
+
+// bundleRelease stays unsigned unless ANDROID_KEYSTORE_* or keystore.properties is set.
+// assembleDebug always uses the debug keystore and is for device testing only.

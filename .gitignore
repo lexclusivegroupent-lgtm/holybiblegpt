@@ -29,3 +29,18 @@ dist-ssr
 test-results
 playwright-report
 blob-report
+
+# Android / Play signing. Never commit a keystore or its passwords.
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/*.jks
+android/*.keystore
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ap_
+

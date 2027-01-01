@@ -44,6 +44,7 @@ test('app paths, Bible chapters, and unknown URLs are classified', () => {
   assert.equal(resolveDocumentRequest('/bible/kjv.json').type, 'asset');
   assert.equal(resolveDocumentRequest('/icons/og-image.png').type, 'asset');
   assert.equal(resolveDocumentRequest('/journal/cover.webp').type, 'asset');
+  assert.equal(resolveDocumentRequest('/.well-known/assetlinks.json').type, 'asset');
 });
 
 test('chapter counts match the Bible lists used by the reader', () => {
