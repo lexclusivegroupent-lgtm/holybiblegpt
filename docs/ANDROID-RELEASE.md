@@ -21,7 +21,7 @@ Play currently requires new uploads to target **Android 16 (API 36)** or higher 
 - A new upload keystore stored outside Git
 - After the first signed upload: the **Play app-signing** SHA-256, written into `public/.well-known/assetlinks.json` and deployed with the website
 
-The live asset-links URL currently returns the site 404 page until that file is deployed. Fullscreen TWA verification fails until the real fingerprint is published.
+Fullscreen TWA verification needs `https://holybiblegpt.com/.well-known/assetlinks.json` to serve that fingerprint as JSON. Until the site is deployed with this file, Chrome opens the site as a Custom Tab.
 
 ## 1. Generate a new upload key
 
@@ -74,7 +74,7 @@ Optional but useful for local testing: also add the upload-certificate SHA-256 f
 keytool -list -v -keystore holybiblegpt-upload.jks -alias holybiblegpt-upload
 ```
 
-Edit `public/.well-known/assetlinks.json`. Replace the placeholder. Do not invent a fingerprint.
+`public/.well-known/assetlinks.json` lists the Play app-signing SHA-256 confirmed in Play Console. Do not replace it with the upload-key fingerprint. After the 2027-01-03 upload-key reset, local signed builds can add the upload certificate as a second fingerprint if you need Digital Asset Links to match a locally signed APK.
 
 ```json
 [
@@ -84,7 +84,7 @@ Edit `public/.well-known/assetlinks.json`. Replace the placeholder. Do not inven
       "namespace": "android_app",
       "package_name": "com.christiansdeck.holybiblegpt",
       "sha256_cert_fingerprints": [
-        "PASTE_PLAY_APP_SIGNING_SHA256_HERE"
+        "A7:55:5C:F1:18:42:00:3A:5E:24:34:50:DB:A3:41:9B:38:B2:61:2A:E4:91:CF:EE:2E:16:1A:63:19:23:D6:2C"
       ]
     }
   }
