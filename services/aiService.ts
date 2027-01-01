@@ -378,23 +378,22 @@ export const sendMessageStream = async (
   onChunk: (text: string) => void,
   readingContext?: string
 ): Promise<string> => {
-  const groundedHistory = [...history];
-  const last = groundedHistory[groundedHistory.length - 1];
-  if (last?.role === 'user') {
-    groundedHistory[groundedHistory.length - 1] = {
-      ...last,
-      content: await groundUserMessage(last.content, translation, readingContext),
-    };
-  }
+  const cleanHistory = history.map((turn) => ({
+    ...turn,
+    content: turn.content.slice(0, 12_000),
+  }));
 
   // ── Attempt 1: the site's own study helper (no account needed) ──────────
+  // The Worker retrieves KJV text itself. The browser does not send a
+  // scripture block, so a caller cannot inject verses into /api/ask.
   let serverError: AskError | null = null;
   try {
     const text = await askServer({
       mode,
       translation,
       kidsMode,
-      messages: groundedHistory.slice(-10).map(h => ({ role: h.role, content: h.content.slice(0, 12_000) })),
+      readingContext,
+      messages: cleanHistory.slice(-10),
     }, onChunk);
     const checked = await withQuotationCheck(text, translation);
     if (checked !== text) onChunk(checked);
@@ -407,6 +406,15 @@ export const sendMessageStream = async (
   // ── Attempt 2: Puter, only for readers already signed in ────────────────
   if (!puterAlreadySignedIn()) {
     throw new Error(serverError.message);
+  }
+
+  const groundedHistory = [...cleanHistory];
+  const last = groundedHistory[groundedHistory.length - 1];
+  if (last?.role === 'user') {
+    groundedHistory[groundedHistory.length - 1] = {
+      ...last,
+      content: await groundUserMessage(last.content, translation, readingContext),
+    };
   }
 
   const messages: Array<{ role: string; content: string }> = [

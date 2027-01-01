@@ -28,7 +28,7 @@ test('first visit shows one short welcome, then the app', async ({ page }) => {
   const welcome = page.getByRole('dialog', { name: 'Holy Bible GPT' });
   await expect(welcome).toBeVisible();
   await expect(welcome.getByText(/study aid, not a pastor, priest, or spiritual authority/)).toBeVisible();
-  await expect(welcome.getByText(/Plus is optional, and only for sync and backup\./)).toBeVisible();
+  await expect(welcome.getByText(/Reading, search, and AI study are free, with no question limit\./)).toBeVisible();
   await expect(welcome.getByRole('button', { name: 'Continue' })).toHaveCount(0);
   await welcome.getByRole('button', { name: /I Understand/ }).click();
   await expect(welcome).toHaveCount(0);

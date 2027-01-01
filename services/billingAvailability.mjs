@@ -64,8 +64,15 @@ export function priceForInterval(env, interval) {
   return { ok: true, interval: requested, price };
 }
 
-// Checkout stays off until a secret key, a public origin, storage, and at
-// least one price exist. The legacy STRIPE_PRICE_ID counts as monthly.
+export function plusCheckoutEnabled(env) {
+  const value = nonempty(env?.PLUS_CHECKOUT_ENABLED).toLowerCase();
+  return value === '1' || value === 'true' || value === 'yes' || value === 'on';
+}
+
+// Checkout stays off until PLUS_CHECKOUT_ENABLED is on AND a secret key, a
+// public origin, storage, and at least one price exist. The Stripe code stays
+// in place so the flag can turn Plus back on later. The legacy STRIPE_PRICE_ID
+// counts as monthly.
 export function describeBilling(env, storeReady) {
   const secret = nonempty(env?.STRIPE_SECRET_KEY);
   const monthly = nonempty(env?.STRIPE_PRICE_ID_MONTHLY) || nonempty(env?.STRIPE_PRICE_ID);
@@ -74,14 +81,15 @@ export function describeBilling(env, storeReady) {
   const appUrl = publicOrigin(nonempty(env?.APP_URL) || nonempty(env?.VITE_APP_URL));
   const ready = storeReady === true;
   const giftUrl = safeGiftUrl(env?.GIFT_URL);
+  const flagged = plusCheckoutEnabled(env);
   return {
     secret,
     monthly,
     yearly,
     webhookSecret,
     appUrl,
-    checkout: Boolean(secret && appUrl && ready && (monthly || yearly)),
-    portal: Boolean(secret && appUrl && ready),
+    checkout: Boolean(flagged && secret && appUrl && ready && (monthly || yearly)),
+    portal: Boolean(flagged && secret && appUrl && ready),
     intervals: { month: Boolean(monthly), year: Boolean(yearly) },
     giftUrl,
   };

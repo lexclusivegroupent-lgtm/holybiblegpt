@@ -31,7 +31,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onAccept }) => {
             A Scripture-first study companion for daily Bible reading and growth. God&apos;s Word is the final authority — this tool helps you understand it, never replaces it.
           </p>
           <p className="text-stone-400 text-sm leading-relaxed">
-            Reading, search, and AI study are free, with no question limit. Plus is optional, and only for sync and backup.
+            Reading, search, and AI study are free, with no question limit.
           </p>
         </div>
 

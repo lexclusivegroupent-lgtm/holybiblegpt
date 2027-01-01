@@ -3,19 +3,42 @@ import React, { useState } from 'react';
 
 interface ReportFormProps {
   onClose: () => void;
+  answer?: string;
 }
 
-const ReportForm: React.FC<ReportFormProps> = ({ onClose }) => {
-  const [reason, setReason] = useState('Confusing');
+const ReportForm: React.FC<ReportFormProps> = ({ onClose, answer = '' }) => {
+  const [reason, setReason] = useState('Confusing AI Response');
   const [note, setNote] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, this would POST to a feedback API
-    console.log('Report submitted:', { reason, note });
-    setSubmitted(true);
-    setTimeout(onClose, 2000);
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reason,
+          note,
+          answer,
+          page: window.location.pathname,
+        }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(typeof payload?.error === 'string' ? payload.error : 'The report could not be saved.');
+      }
+      setSubmitted(true);
+      setTimeout(onClose, 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The report could not be saved.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (submitted) {
@@ -71,11 +94,14 @@ const ReportForm: React.FC<ReportFormProps> = ({ onClose }) => {
             If something looks wrong or confusing, please report it. We review feedback and improve the app.
           </p>
 
+          {error && <p className="text-[10px] text-red-400 text-center">{error}</p>}
+
           <button 
             type="submit"
-            className="w-full bg-[#D4AF37] text-black font-bold py-4 rounded-xl uppercase tracking-widest text-xs hover:scale-[1.02] transition-all shadow-xl"
+            disabled={busy}
+            className="w-full bg-[#D4AF37] text-black font-bold py-4 rounded-xl uppercase tracking-widest text-xs hover:scale-[1.02] transition-all shadow-xl disabled:opacity-50"
           >
-            Submit Report
+            {busy ? 'Sending…' : 'Submit Report'}
           </button>
         </form>
       </div>

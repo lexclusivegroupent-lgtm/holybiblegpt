@@ -1,5 +1,5 @@
-import { verifyPuterIdentity } from '../../api/_lib/puterIdentity.mjs';
-import { usageUnavailableBody } from '../../api/_lib/usageGate.mjs';
+import { verifyPuterIdentity } from './_lib/puterIdentity.mjs';
+import { usageUnavailableBody } from './_lib/usageGate.mjs';
 import {
   createCheckStatusHandler,
   createGetStatusHandler,
@@ -7,7 +7,7 @@ import {
   createIncrementUsageHandler,
   createSyncPullHandler,
   createSyncPushHandler,
-} from '../../api/_lib/userHandlers.mjs';
+} from './_lib/userHandlers.mjs';
 import { openStore } from './d1kv.mjs';
 import { callHandler, json, readJson } from './responses.mjs';
 

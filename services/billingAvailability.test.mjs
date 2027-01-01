@@ -47,14 +47,24 @@ test('checkout stays disabled without Stripe secrets, and a legacy price is mont
   const secretOnly = describeBilling({
     APP_URL: 'https://holybiblegpt.com',
     STRIPE_SECRET_KEY: 'sk_test_placeholder',
+    PLUS_CHECKOUT_ENABLED: 'true',
   }, true);
   assert.equal(secretOnly.checkout, false);
   assert.equal(secretOnly.portal, true);
+
+  const hiddenByFlag = describeBilling({
+    APP_URL: 'https://holybiblegpt.com',
+    STRIPE_SECRET_KEY: 'sk_test_placeholder',
+    STRIPE_PRICE_ID: 'price_legacy',
+  }, true);
+  assert.equal(hiddenByFlag.checkout, false);
+  assert.equal(hiddenByFlag.portal, false);
 
   const noStore = describeBilling({
     APP_URL: 'https://holybiblegpt.com',
     STRIPE_SECRET_KEY: 'sk_test_placeholder',
     STRIPE_PRICE_ID: 'price_legacy',
+    PLUS_CHECKOUT_ENABLED: 'true',
   }, false);
   assert.equal(noStore.checkout, false);
 
@@ -62,6 +72,7 @@ test('checkout stays disabled without Stripe secrets, and a legacy price is mont
     APP_URL: 'https://holybiblegpt.com',
     STRIPE_SECRET_KEY: 'sk_test_placeholder',
     STRIPE_PRICE_ID: 'price_legacy',
+    PLUS_CHECKOUT_ENABLED: 'true',
   }, true);
   assert.equal(legacy.checkout, true);
   assert.deepEqual(legacy.intervals, { month: true, year: false });

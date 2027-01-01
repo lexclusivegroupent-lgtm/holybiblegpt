@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { secretsMatch } from '../api/_lib/secureCompare.mjs';
+import { secretsMatch } from '../src/api/_lib/secureCompare.mjs';
 import { nonempty, publicOrigin } from './billingAvailability.mjs';
 import { JOURNAL_SESSION_RE } from './journalOffer.mjs';
 

@@ -95,7 +95,7 @@ const SupportPanel: React.FC<SupportPanelProps> = ({ onClose }) => {
         <header>
           <h2 className="accent-font text-3xl font-bold gold-gradient-text uppercase tracking-widest mb-6">Support Holy Bible GPT</h2>
           <p className="bible-font text-xl text-stone-300 leading-relaxed font-light">
-            Reading, search, and AI study are free forever. Plus and gifts are optional.
+            Reading, search, and AI study are free forever. Gifts are optional.
           </p>
         </header>
 

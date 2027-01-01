@@ -18,7 +18,7 @@ interface ChatInterfaceProps {
   pendingQuery?: string | null;
   onQueryProcessed?: () => void;
   onClose?: () => void;
-  onReport?: () => void;
+  onReport?: (answer?: string) => void;
   onTabChange?: (tab: AppTab) => void;
   readingContext?: string;
 }
@@ -375,6 +375,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             onOpenReader={onOpenReader}
             onPray={handlePray}
             onSavePrayer={handleSavePrayer}
+            onReport={onReport ? (text) => onReport(text) : undefined}
           />
         ))}
 

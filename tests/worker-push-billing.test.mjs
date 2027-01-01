@@ -151,6 +151,7 @@ test('checkout uses the verified account, and the webhook grants Pro once', asyn
     STRIPE_SECRET_KEY: 'sk_test_placeholder',
     STRIPE_PRICE_ID: 'price_placeholder',
     STRIPE_WEBHOOK_SECRET: 'whsec_test_placeholder',
+    PLUS_CHECKOUT_ENABLED: 'true',
     DB: sqliteDb(),
   };
   const kv = createD1Kv(env.DB);
@@ -292,6 +293,7 @@ test('month and year checkouts use their prices, and both webhooks grant Plus', 
     STRIPE_PRICE_ID_MONTHLY: 'price_month',
     STRIPE_PRICE_ID_YEARLY: 'price_year',
     STRIPE_WEBHOOK_SECRET: 'whsec_test_placeholder',
+    PLUS_CHECKOUT_ENABLED: 'true',
     GIFT_URL: 'https://buy.stripe.com/test_gift',
     DB: sqliteDb(),
   };

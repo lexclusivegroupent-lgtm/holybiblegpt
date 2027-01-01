@@ -1,4 +1,4 @@
-import { authorizeCron } from '../../api/_lib/cronAuth.mjs';
+import { authorizeCron } from './_lib/cronAuth.mjs';
 import { openStore } from './d1kv.mjs';
 import { json, readJson } from './responses.mjs';
 

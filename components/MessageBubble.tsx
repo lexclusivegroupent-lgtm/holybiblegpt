@@ -9,6 +9,7 @@ interface MessageBubbleProps {
   onOpenReader: (link: PassageLink) => void;
   onPray?: (messageText: string) => void;
   onSavePrayer?: (text: string) => void;
+  onReport?: (messageText: string) => void;
 }
 
 // Detect lines that are ALL-CAPS section labels, e.g. "SCRIPTURE", "WHAT IS CLEAR"
@@ -154,7 +155,7 @@ const renderBotText = (
   return <div className="space-y-1">{out}</div>;
 };
 
-const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenReader, onPray, onSavePrayer }) => {
+const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenReader, onPray, onSavePrayer, onReport }) => {
   const isBot = message.role === Role.BOT;
   const isPrayer = message.mode === AppMode.PRAYER_HELP;
   const isError = message.isError === true;
@@ -270,6 +271,14 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message, onOpenReader, on
                 >
                   Share as Image
                 </button>
+                {onReport && (
+                  <button
+                    onClick={() => onReport(cleanText)}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[9px] font-bold text-stone-500 border border-white/5 hover:text-[#D4AF37] hover:border-[#D4AF37]/20 transition-all min-h-[34px]"
+                  >
+                    Report this AI answer
+                  </button>
+                )}
               </div>
             )}
 

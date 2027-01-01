@@ -32,7 +32,8 @@ test("a named verse is retrieved and a chapter-only reference is capped", () => 
   const chapter = planRetrieval("Explain Genesis 1");
   assert.equal(chapter.items[0].book, "Genesis");
   assert.equal(chapter.items[0].start, 1);
-  assert.equal(chapter.items[0].end, 8);
+  assert.equal(chapter.items[0].end, 25);
+  assert.equal(chapter.items[0].capped, true);
 });
 
 test("a topic retrieves references and an unrelated question retrieves nothing", () => {
@@ -156,7 +157,7 @@ test("quotations that match the stored KJV word for word pass", async () => {
   ].join("\n");
   const found = findQuotations(answer);
   assert.equal(found.length, 4);
-  assert.equal(found[1].book, "Psalms");
+  assert.equal(found.some((item) => item.book === "Psalms" && item.start === 3), true);
   const result = await checkQuotations(answer, lookupKjv, "KJV");
   assert.equal(result.unverified.length, 0, JSON.stringify(result.unverified));
   assert.equal(result.verified.length, 4);

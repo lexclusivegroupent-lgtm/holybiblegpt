@@ -35,6 +35,7 @@ const PlusPlan: React.FC<PlusPlanProps> = ({
   const configured = billing === 'checking' ? null : billing;
   const month = Boolean(configured?.checkout && configured.intervals.month);
   const year = Boolean(configured?.checkout && configured.intervals.year);
+  if (billing !== 'checking' && !configured?.checkout && !active) return null;
 
   return (
     <div className="glass-dark border border-[#D4AF37]/30 p-8 rounded-[2rem] space-y-6">

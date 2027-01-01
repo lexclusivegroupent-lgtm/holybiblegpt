@@ -17,7 +17,7 @@ export interface BibleBook {
 
 // ── IndexedDB ─────────────────────────────────────────────────────────────────
 
-const DB_NAME = 'HolyBibleDB_v2';
+const DB_NAME = 'HolyBibleDB_v3';
 const STORE_NAME = 'Chapters_Cache';
 const METADATA_STORE = 'Meta_Store';
 const DB_VERSION = 2;
@@ -379,7 +379,10 @@ export const groundUserMessage = async (
   translation: Translation = Translation.KJV,
   readingContext?: string
 ): Promise<string> => {
-  if (!message || message.includes('RETRIEVED SCRIPTURE')) return message;
+  if (!message) return message;
+  if (message.includes('RETRIEVED SCRIPTURE')) {
+    message = message.slice(0, message.search(/\n\s*RETRIEVED SCRIPTURE/i)).trim() || message;
+  }
   const usable = translation === Translation.ESV ? Translation.KJV : translation;
   let plan = planRetrieval(message, readingContext);
   if (!plan.items.length) {
@@ -392,14 +395,14 @@ export const groundUserMessage = async (
   const lines: string[] = [];
   let count = 0;
   for (const item of plan.items) {
-    if (count >= 8) break;
+    if (count >= 25) break;
     const verses = await getVerseText(usable, item.book, item.chapter);
     if (!verses.length || verses.some(verse => verse.isNotice)) continue;
     for (const verse of verses) {
       if (verse.isNotice || verse.number < item.start || verse.number > item.end) continue;
       lines.push(`"${verse.text}"\n— ${item.book} ${item.chapter}:${verse.number} (${usable})`);
       count += 1;
-      if (count >= 8) break;
+      if (count >= 25) break;
     }
   }
   const esvNote = translation === Translation.ESV

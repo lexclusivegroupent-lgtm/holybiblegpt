@@ -10,7 +10,7 @@ import NotificationOptIn from './NotificationOptIn';
 
 interface SettingsViewProps {
   onTabChange: (tab: AppTab) => void;
-  onReport?: () => void;
+  onReport?: (answer?: string) => void;
 }
 
 const SettingsView: React.FC<SettingsViewProps> = ({ onTabChange, onReport }) => {
@@ -282,6 +282,14 @@ const SettingsView: React.FC<SettingsViewProps> = ({ onTabChange, onReport }) =>
           >
             Send Feedback
           </button>
+          {onReport && (
+            <button
+              onClick={() => onReport()}
+              className="w-full py-4 glass-dark border border-white/5 rounded-2xl text-[10px] font-bold uppercase tracking-widest text-stone-500 hover:text-[#D4AF37] transition-colors"
+            >
+              Report this AI answer
+            </button>
+          )}
         </div>
       </section>
     </div>

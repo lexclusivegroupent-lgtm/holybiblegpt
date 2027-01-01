@@ -4,7 +4,8 @@ holybiblegpt.com is the Worker `holybiblegpt`. Sync and the usage counter run in
 
 | Path | Method | Auth |
 | --- | --- | --- |
-| `/api/ask` | POST | No auth, same-site only. Body `{ mode, translation, kidsMode, messages }` (user and assistant turns only). Streams Workers AI server-sent events. `429` with `Retry-After: 60` when rate limited. JSON `{ code, error }` on failure. |
+| `/api/ask` | POST | No auth, same-site only. Body `{ mode, translation, kidsMode, messages, readingContext }` (user and assistant turns only). The Worker retrieves KJV text, ignores a client `RETRIEVED SCRIPTURE` block, and returns Workers AI server-sent events after quotation repair. `429` with `Retry-After: 60` when rate limited. JSON `{ code, error }` on failure. |
+| `/api/report` | POST | No auth, same-site only. Body `{ reason, note, answer, page }`. Stores the report in D1. |
 | `/api/sync-pull` | GET | Puter bearer token. `userId` must be that account. Plus only (stored as `pro`). |
 | `/api/sync-push` | POST | Same. Body `{ userId, data }`. Plus only. |
 | `/api/get-status` | GET | Same. `{ status: "pro" \| "free" }`. |
@@ -29,7 +30,7 @@ A missing or wrong token is `401` JSON. A token for a different username is `403
 
 Storage is D1 database `holybiblegpt`, binding `DB`, id `57f368b2-1ece-47f3-9838-896ddbd5eabe`. `migrations/0001_app_storage.sql` is already applied. It only creates `app_kv` and `kv_set_members` if they are missing. Deploy does not run it again.
 
-The old Vercel functions under `api/` are unused by this host. Leave them in place. Do not delete the Vercel project or its KV data from here.
+KJV grounding reads `public/bible/kjv.json` from static assets. `migrations/0002_kjv_verses.sql` and `scripts/seed-kjv-d1.mjs` are optional. If `kjv_verses` is missing or empty, `/api/ask` still answers from the bundled JSON. `migrations/0003_ai_reports.sql` is optional because `/api/report` creates `ai_reports` on first use, and can fall back to `app_kv`.
 
 ## Billing secrets
 
@@ -72,7 +73,7 @@ A Workers Free plan allows 50 external subrequests and very little CPU per cron 
 ## Study helper (`/api/ask`)
 
 - Model: `@cf/meta/llama-4-scout-17b-16e-instruct` on Workers AI, binding `AI`. The system prompt (`services/aiPrompt.ts`) is built in the Worker from the mode. Callers cannot send a system message.
-- The browser grounds the question with the stored KJV or WEB lines before sending, the same as before. After the answer, `checkQuotations` in `services/scriptureGrounding.mjs` compares each labeled quotation with the stored text and adds a QUOTATION CHECK note when one does not match word for word.
+- The Worker retrieves stored KJV lines before calling the model. A client-supplied `RETRIEVED SCRIPTURE` block is stripped. After the answer, mismatched quotations are replaced with the exact stored verse, labeled with the canonical reference and `(KJV)`. Invented references are removed.
 - Rate limits: `AI_RATE_LIMITER` 6 questions a minute per IP, `AI_GLOBAL_RATE_LIMITER` 60 a minute site-wide (Workers rate limiting bindings, per location and approximate). A backup in-memory limit of 6 a minute per IP per Worker instance catches fast bursts the binding lets through. The `X-Ask-Limit` response header shows the result of each check.
 - Cost: Workers AI includes 10,000 neurons a day. One answer is about 70 neurons, so roughly 140 answers a day. On the Workers Free plan, Workers AI returns an error after that until 00:00 UTC and the app says to try later. On Workers Paid, usage past the free amount is billed at $0.011 per 1,000 neurons.
 - The question text is never logged. Logs keep the mode, turn count, and timing.

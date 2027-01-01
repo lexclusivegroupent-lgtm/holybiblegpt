@@ -1,6 +1,6 @@
 import { usageUnavailableBody } from './usageGate.mjs';
 import { headerValue } from './puterIdentity.mjs';
-import { hasPlusEntitlement } from '../../services/billingAvailability.mjs';
+import { hasPlusEntitlement } from '../../../services/billingAvailability.mjs';
 
 function requestedUserId(value) {
   return typeof value === 'string' ? value : '';
