@@ -4,7 +4,7 @@ holybiblegpt.com is the Worker `holybiblegpt`. Sync and the usage counter run in
 
 | Path | Method | Auth |
 | --- | --- | --- |
-| `/api/ask` | POST | No auth, same-site only. Body `{ mode, translation, kidsMode, messages, readingContext }` (user and assistant turns only). The Worker retrieves KJV text, ignores a client `RETRIEVED SCRIPTURE` block, and returns Workers AI server-sent events after quotation repair. `429` with `Retry-After: 60` when rate limited. JSON `{ code, error }` on failure. |
+| `/api/ask` | POST | No auth, same-site only. Body `{ mode, translation, kidsMode, messages, readingContext }` (user and assistant turns only). The Worker retrieves text from the selected public-domain version (KJV by default), ignores a client `RETRIEVED SCRIPTURE` block, and returns Workers AI server-sent events after quotation repair. `429` with `Retry-After: 60` when rate limited. JSON `{ code, error }` on failure. |
 | `/api/report` | POST | No auth, same-site only. Body `{ reason, note, answer, page }`. Stores the report in D1. |
 | `/api/sync-pull` | GET | Puter bearer token. `userId` must be that account. Plus only (stored as `pro`). |
 | `/api/sync-push` | POST | Same. Body `{ userId, data }`. Plus only. |
@@ -30,7 +30,7 @@ A missing or wrong token is `401` JSON. A token for a different username is `403
 
 Storage is D1 database `holybiblegpt`, binding `DB`, id `57f368b2-1ece-47f3-9838-896ddbd5eabe`. `migrations/0001_app_storage.sql` is already applied. It only creates `app_kv` and `kv_set_members` if they are missing. Deploy does not run it again.
 
-KJV grounding reads `public/bible/kjv.json` from static assets. `migrations/0002_kjv_verses.sql` and `scripts/seed-kjv-d1.mjs` are optional. If `kjv_verses` is missing or empty, `/api/ask` still answers from the bundled JSON. `migrations/0003_ai_reports.sql` is optional because `/api/report` creates `ai_reports` on first use, and can fall back to `app_kv`.
+KJV grounding reads `public/bible/kjv.json` from static assets. BSB, WEB, and ASV grounding reads the matching file in `public/bible/`. `migrations/0002_kjv_verses.sql` and `scripts/seed-kjv-d1.mjs` are optional. If `kjv_verses` is missing or empty, `/api/ask` still answers from the bundled JSON. `migrations/0003_ai_reports.sql` is optional because `/api/report` creates `ai_reports` on first use, and can fall back to `app_kv`.
 
 ## Billing secrets
 

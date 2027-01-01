@@ -18,18 +18,18 @@ const STATIC_PAGES = {
   '/privacy': ['Privacy Policy – Holy Bible GPT', 'How Holy Bible GPT uses Puter, the model provider, this browser, Vercel KV, Stripe, bible-api.com, and Vercel Analytics.'],
   '/methodology': ['How answers are made – Holy Bible GPT', 'Scripture is retrieved before an explanation. A quotation and an explanation are kept apart.'],
   '/limitations': ['Limits of the study aid – Holy Bible GPT', 'The study aid can be wrong. It is instructed to say when a claim is not established from Scripture.'],
-  '/copyrights': ['Translation copyright – Holy Bible GPT', 'The King James Version and the World English Bible are public domain. The English Standard Version is not offered.'],
+  '/copyrights': ['Translation copyright – Holy Bible GPT', 'The King James Version, Berean Standard Bible, World English Bible, and American Standard Version are public domain. The English Standard Version is not offered.'],
   '/corrections': ['Corrections – Holy Bible GPT', 'How to report a verse that does not match its label, or an answer that adds to the text.'],
   '/terms': ['Terms of Service – Holy Bible GPT', 'Terms of service for the Holy Bible GPT Scripture study app.'],
   '/contact': ['Contact – Holy Bible GPT', 'Send feedback, report a verse that does not match its label, or ask a question.'],
   '/instructions': ['How to Use – Holy Bible GPT', 'A short guide to reading and studying with Holy Bible GPT.'],
   '/disclaimer': ['AI Disclaimer – Holy Bible GPT', 'The study aid can be wrong. Scripture remains the authority.'],
-  '/translations': ['About Bible Translations – Holy Bible GPT', 'The King James Version and the World English Bible are public domain. The English Standard Version is not offered.'],
+  '/translations': ['About Bible Translations – Holy Bible GPT', 'The King James Version, Berean Standard Bible, World English Bible, and American Standard Version are public domain. The English Standard Version is not offered.'],
   '/faith': ['What We Believe – Holy Bible GPT', 'The faith foundation behind Holy Bible GPT and the commitment to Scripture as the final authority.'],
   '/harmony': ['Gospel Harmony – Holy Bible GPT', 'Parallel accounts of the life of Christ in Matthew, Mark, Luke, and John.'],
   '/changelog': ["What's New – Holy Bible GPT Changelog", 'Recent updates to Holy Bible GPT.'],
   '/journal': ['30 Days in the Word – Holy Bible GPT', 'Optional $9 printable KJV study journal from The Christian\'s Deck. Reading, search, and AI study on Holy Bible GPT stay free.'],
-  '/study': ['Scripture Study Companion – Holy Bible GPT', 'Ask Bible questions and receive Scripture-first answers. The study aid quotes retrieved KJV or WEB text and can say when a claim is not established.'],
+  '/study': ['Scripture Study Companion – Holy Bible GPT', 'Ask Bible questions and receive Scripture-first answers. The study aid quotes retrieved text from the selected public-domain version and can say when a claim is not established.'],
 };
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({

@@ -14,11 +14,19 @@ const TranslationNoteView: React.FC = () => {
         </p>
         <div className="space-y-3">
           <h3 className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-widest">King James Version</h3>
-          <p>The King James Version is the default. It is in the public domain. The reader uses that text, and the verse of the day quotes it in full.</p>
+          <p>The King James Version is the default. It is in the public domain. The reader uses that text, and the verse of the day quotes it in full unless another version is selected.</p>
+        </div>
+        <div className="space-y-3">
+          <h3 className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-widest">Berean Standard Bible</h3>
+          <p>The Berean Standard Bible is a public-domain translation. When it is selected, the reader and the study aid use BSB text and label it BSB.</p>
         </div>
         <div className="space-y-3">
           <h3 className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-widest">World English Bible</h3>
-          <p>The World English Bible is a public-domain translation. When it is selected, the reader requests WEB text and the study aid is told to quote WEB, not to treat it as the ESV.</p>
+          <p>The World English Bible is a public-domain translation. When it is selected, the reader uses WEB text and the study aid is told to quote WEB, not to treat it as the ESV.</p>
+        </div>
+        <div className="space-y-3">
+          <h3 className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-widest">American Standard Version</h3>
+          <p>The American Standard Version of 1901 is in the public domain. When it is selected, the reader and the study aid use ASV text and label it ASV.</p>
         </div>
         <div className="space-y-3">
           <h3 className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-widest">English Standard Version</h3>

@@ -3,8 +3,10 @@
 
 import { createKjvStore, storeFromRows } from '../../services/kjvStore.mjs';
 import { KJV_VERSE_COUNT } from '../../data/kjvMeta.mjs';
+import { bundledBiblePath, usableTranslation } from '../../services/bibleVersions.mjs';
 
 let cachedJsonStore = null;
+const cachedVersionStores = new Map();
 
 function missingTable(error) {
   return /no such table/i.test(String(error?.message || error));
@@ -74,8 +76,49 @@ export async function loadKjvStore(env, request, deps = {}) {
   return loadFromDisk();
 }
 
+async function loadVersionFromAssets(translation, env, request) {
+  const cached = cachedVersionStores.get(translation);
+  if (cached?.verseCount) return cached;
+  const path = bundledBiblePath(translation);
+  if (!path) return null;
+  if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
+    try {
+      const url = new URL(path, request?.url || 'https://holybiblegpt.com');
+      const response = await env.ASSETS.fetch(new Request(url.toString(), { method: 'GET' }));
+      if (response?.ok) {
+        const store = createKjvStore(await response.json());
+        if (store.verseCount) cachedVersionStores.set(translation, store);
+        return store.verseCount ? store : null;
+      }
+    } catch {
+      console.warn(JSON.stringify({ message: `${translation} asset lookup skipped` }));
+    }
+  }
+  try {
+    const { readFileSync } = await import('node:fs');
+    const { dirname, join } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+    const chapters = JSON.parse(readFileSync(join(root, `public${path}`), 'utf8'));
+    const store = createKjvStore(chapters);
+    if (store.verseCount) cachedVersionStores.set(translation, store);
+    return store.verseCount ? store : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadBibleStore(translation, env, request, deps = {}) {
+  const usable = usableTranslation(translation);
+  if (usable === 'KJV') return loadKjvStore(env, request, deps);
+  if (deps.bibleStores?.[usable]) return deps.bibleStores[usable];
+  if (typeof deps.loadBibleStore === 'function') return deps.loadBibleStore(usable, env, request);
+  return loadVersionFromAssets(usable, env, request);
+}
+
 export function resetKjvCache() {
   cachedJsonStore = null;
+  cachedVersionStores.clear();
 }
 
 export async function rankedD1Search(db, terms, limit = 5) {

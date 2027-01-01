@@ -7,6 +7,7 @@ import { storage } from '../services/storageService';
 import { getUserId } from '../services/syncService';
 import { consumeUsage } from '../services/usageService';
 import MessageBubble from './MessageBubble';
+import VersionSelect from './VersionSelect';
 import { MODE_LABELS } from '../constants';
 import { isRefusalOrFallback } from '../services/scriptureGrounding.mjs';
 
@@ -256,21 +257,12 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
         <div className="flex items-center gap-2">
           {onTranslationChange && (
-            <div className="flex rounded-lg border border-stone-800 overflow-hidden text-[10px] font-bold uppercase tracking-wider">
-              {(['KJV', 'WEB'] as const).map((t, i) => (
-                <button
-                  key={t}
-                  onClick={() => onTranslationChange(t as Translation)}
-                  className={`px-2.5 py-1 transition-colors ${i > 0 ? 'border-l border-stone-800' : ''} ${
-                    currentTranslation === t
-                      ? 'bg-[#D4AF37] text-black'
-                      : 'text-stone-500 hover:text-stone-300'
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            <VersionSelect
+              id="study-translation"
+              value={currentTranslation}
+              onChange={onTranslationChange}
+              compact
+            />
           )}
 
           <button

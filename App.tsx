@@ -51,7 +51,20 @@ import { Translation, ReaderState, PassageLink, AppMode, AppTab } from './types'
 import { storage } from './services/storageService';
 import { initializeOfflineKJV } from './services/bibleService';
 import { TAB_ROUTES, bookPath, chapterPath, parseBiblePath } from './services/routes.mjs';
+import { isReaderTranslation } from './services/bibleVersions.mjs';
 import BookIndexView from './components/BookIndexView';
+
+const TRANSLATION_KEY = 'hbgpt_translation';
+
+function readStoredTranslation(): Translation {
+  try {
+    const stored = localStorage.getItem(TRANSLATION_KEY);
+    if (stored && isReaderTranslation(stored)) return stored as Translation;
+  } catch {
+    // Private mode can block localStorage. KJV remains the default.
+  }
+  return Translation.KJV;
+}
 
 // ── URL ↔ App-state utilities ───────────────────────────────────────────────
 
@@ -64,7 +77,7 @@ const ROUTE_TO_TAB: Record<string, AppTab> = Object.fromEntries(
 // Per-page title + description used both for document.title and OG tags
 const PAGE_META: Partial<Record<AppTab, [string, string]>> = {
   home:         ['Holy Bible GPT – Free Scripture-First Bible Study', "Free Scripture-first Bible study by The Christian's Deck. Read the Bible, ask questions, use cross-references, and pray from Scripture. The AI is a study aid — God's Word holds final authority."],
-  study:        ['Scripture Study Companion – Holy Bible GPT', 'Ask Bible questions and receive Scripture-first answers. The study aid quotes retrieved KJV or WEB text and can say when a claim is not established.'],
+  study:        ['Scripture Study Companion – Holy Bible GPT', 'Ask Bible questions and receive Scripture-first answers. The study aid quotes retrieved text from the selected public-domain version and can say when a claim is not established.'],
   about:        ['About Holy Bible GPT – Scripture-First, Always Free', 'Learn how Holy Bible GPT works: a Scripture-first study tool that quotes the Word of God before everything else.'],
   faq:          ['FAQ – Holy Bible GPT', 'Frequently asked questions about Holy Bible GPT, free AI Bible study, and how to use the Scripture study tools.'],
   privacy:      ['Privacy Policy – Holy Bible GPT', 'How Holy Bible GPT uses Puter, the model provider, this browser, Vercel KV, Stripe, bible-api.com, and Vercel Analytics.'],
@@ -81,11 +94,11 @@ const PAGE_META: Partial<Record<AppTab, [string, string]>> = {
   theology:     ['Theology Topics – Holy Bible GPT', 'Explore major theological themes and doctrines grounded in Scripture.'],
   instructions: ['How to Use – Holy Bible GPT', 'A quick guide to getting the most out of Holy Bible GPT for daily Bible study.'],
   disclaimer:   ['AI Disclaimer – Holy Bible GPT', 'Understanding the role and limits of AI in Holy Bible GPT.'],
-  translations: ['About Bible Translations – Holy Bible GPT', 'The King James Version and the World English Bible are public domain. The English Standard Version is not offered, so the label always matches the text.'],
+  translations: ['About Bible Translations – Holy Bible GPT', 'The King James Version, Berean Standard Bible, World English Bible, and American Standard Version are public domain. The English Standard Version is not offered, so the label always matches the text.'],
   changelog:    ["What's New – Holy Bible GPT Changelog", 'Latest updates and new features added to Holy Bible GPT: search tools, offline KJV, prayer journal, and more.'],
   methodology:  ['How answers are made – Holy Bible GPT', 'Scripture is retrieved before an explanation. A quotation and an explanation are kept apart.'],
   limitations:  ['Limits of the study aid – Holy Bible GPT', 'The study aid can be wrong. It is instructed to say when a claim is not established from Scripture.'],
-  copyrights:   ['Translation copyright – Holy Bible GPT', 'The King James Version and the World English Bible are public domain. The English Standard Version is not offered.'],
+  copyrights:   ['Translation copyright – Holy Bible GPT', 'The King James Version, Berean Standard Bible, World English Bible, and American Standard Version are public domain. The English Standard Version is not offered.'],
   corrections:  ['Corrections – Holy Bible GPT', 'How to report a verse that does not match its label, or an answer that adds to the text.'],
   journal:      ['30 Days in the Word – Holy Bible GPT', 'Optional $9 printable KJV study journal from The Christian\'s Deck. Reading, search, and AI study on Holy Bible GPT stay free.'],
 };
@@ -130,7 +143,7 @@ function updateMeta(title: string, desc: string, path: string, indexable = true)
 }
 
 const App: React.FC = () => {
-  const [currentTranslation, setCurrentTranslation] = useState<Translation>(Translation.KJV);
+  const [currentTranslation, setCurrentTranslation] = useState<Translation>(readStoredTranslation);
   const initialRoute = readInitialRoute();
   const [activeTab, setActiveTab] = useState<AppTab>(initialRoute.tab);
   const [currentMode, setCurrentMode] = useState<AppMode>(AppMode.CHAT);
@@ -171,8 +184,8 @@ const App: React.FC = () => {
         desc = `King James Version, public domain. Chapters of ${readerState.book} on Holy Bible GPT.`;
       } else {
         path = chapterPath(readerState.book, readerState.chapter);
-        title = `${readerState.book} ${readerState.chapter} KJV – Holy Bible GPT`;
-        desc = `King James Version, public domain. ${readerState.book} ${readerState.chapter} on Holy Bible GPT.`;
+        title = `${readerState.book} ${readerState.chapter} ${currentTranslation} – Holy Bible GPT`;
+        desc = `${currentTranslation}, public domain. ${readerState.book} ${readerState.chapter} on Holy Bible GPT.`;
       }
     } else {
       path = TAB_ROUTES[activeTab] ?? '/';
@@ -231,6 +244,18 @@ const App: React.FC = () => {
   useEffect(() => {
     sessionStorage.setItem('hbgpt_menu_open', isMenuOpen.toString());
   }, [isMenuOpen]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TRANSLATION_KEY, currentTranslation);
+    } catch {
+      // Ignore storage failures. The in-memory choice still applies.
+    }
+  }, [currentTranslation]);
+
+  const handleTranslationChange = (translation: Translation) => {
+    setCurrentTranslation(isReaderTranslation(translation) ? translation : Translation.KJV);
+  };
 
   const handleOpenReader = (link: PassageLink) => {
     setReaderState(prev => ({ ...prev, book: link.book, chapter: link.chapter, verses: link.verses }));
@@ -301,12 +326,12 @@ const App: React.FC = () => {
             />
           );
         }
-        return <BibleReader state={readerState} translation={currentTranslation} onClose={() => setActiveTab('home')} onNavigate={handleNavigateReader} onOpenBook={(book) => setReaderState(prev => ({ ...prev, book, chapter: '' }))} onStudyVerse={handleStudyVerse} onStudyChapter={handleStudyChapter} onReport={(answer) => { setReportAnswer(typeof answer === 'string' ? answer : ''); setShowReportForm(true); }} />;
+        return <BibleReader state={readerState} translation={currentTranslation} onTranslationChange={handleTranslationChange} onClose={() => setActiveTab('home')} onNavigate={handleNavigateReader} onOpenBook={(book) => setReaderState(prev => ({ ...prev, book, chapter: '' }))} onStudyVerse={handleStudyVerse} onStudyChapter={handleStudyChapter} onReport={(answer) => { setReportAnswer(typeof answer === 'string' ? answer : ''); setShowReportForm(true); }} />;
       case 'study':
         return (
           <ChatInterface
             currentTranslation={currentTranslation}
-            onTranslationChange={setCurrentTranslation}
+            onTranslationChange={handleTranslationChange}
             onOpenReader={handleOpenReader}
             currentMode={currentMode}
             pendingQuery={pendingQuery?.query}
@@ -379,7 +404,7 @@ const App: React.FC = () => {
           setIsMenuOpen(false);
         }}
         currentTranslation={currentTranslation}
-        onTranslationChange={setCurrentTranslation}
+        onTranslationChange={handleTranslationChange}
       />
       <main className="flex-1 min-h-0 overflow-hidden flex flex-col" role="main">
         <Suspense fallback={

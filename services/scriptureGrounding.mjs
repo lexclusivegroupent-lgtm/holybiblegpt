@@ -323,7 +323,13 @@ export function translationGuidance(translation) {
   if (translation === "WEB") {
     return "The reader is using the World English Bible. Quote the retrieved WEB text exactly. Do not label it ESV or KJV. Label every quotation (WEB).";
   }
-  return "The English Standard Version is not offered on this site. Do not quote ESV wording from memory, and do not label KJV or WEB text as ESV.";
+  if (translation === "BSB") {
+    return "The reader is using the Berean Standard Bible. Quote the retrieved BSB text exactly. Do not label it ESV, KJV, or WEB. Label every quotation (BSB).";
+  }
+  if (translation === "ASV") {
+    return "The reader is using the American Standard Version. Quote the retrieved ASV text exactly. Do not modernize thee, thou, or Jehovah. Label every quotation (ASV).";
+  }
+  return "The English Standard Version is not offered on this site. Do not quote ESV wording from memory, and do not label KJV, BSB, WEB, or ASV text as ESV.";
 }
 
 export function formatRetrievedBlock(translation, lines, reason, notes = []) {
@@ -362,14 +368,14 @@ export function stripClientScripture(content) {
 }
 
 const ATTR_PATTERN = new RegExp(
-  `^[ \\t]*[—–-]{1,2}[ \\t]*(${BOOK_PATTERN}|[1-3]?\\s*[A-Za-z][A-Za-z]+)\\.?[ \\t]+(\\d{1,3}):(\\d{1,3})(?:[ \\t]*[-–][ \\t]*(\\d{1,3}))?[ \\t]*(?:\\((KJV|WEB|ESV)\\))?[ \\t]*$`,
+  `^[ \\t]*[—–-]{1,2}[ \\t]*(${BOOK_PATTERN}|[1-3]?\\s*[A-Za-z][A-Za-z]+)\\.?[ \\t]+(\\d{1,3}):(\\d{1,3})(?:[ \\t]*[-–][ \\t]*(\\d{1,3}))?[ \\t]*(?:\\((KJV|WEB|ESV|BSB|ASV)\\))?[ \\t]*$`,
   "i"
 );
 
 const INLINE_ATTR = /[—–-]{1,2}\s*.+\s+\d{1,3}:\d{1,3}/;
 
 const INLINE_QUOTE = new RegExp(
-  `["“]([^"“”]{6,}?)["”][ \\t]*(?:\\r?\\n[ \\t]*)?[—–-]{1,2}[ \\t]*(${BOOK_PATTERN}|[1-3]?\\s*[A-Za-z][A-Za-z]+)\\.?[ \\t]+(\\d{1,3}):(\\d{1,3})(?:[ \\t]*[-–][ \\t]*(\\d{1,3}))?[ \\t]*\\((KJV|WEB|ESV)\\)`,
+  `["“]([^"“”]{6,}?)["”][ \\t]*(?:\\r?\\n[ \\t]*)?[—–-]{1,2}[ \\t]*(${BOOK_PATTERN}|[1-3]?\\s*[A-Za-z][A-Za-z]+)\\.?[ \\t]+(\\d{1,3}):(\\d{1,3})(?:[ \\t]*[-–][ \\t]*(\\d{1,3}))?[ \\t]*\\((KJV|WEB|ESV|BSB|ASV)\\)`,
   "gi"
 );
 
@@ -592,7 +598,13 @@ export async function verifyAndFixQuotations(answer, lookup, translation = "KJV"
 }
 
 export function quotationNote(count, translation = "KJV") {
-  const name = translation === "WEB" ? "World English Bible" : "King James";
+  const names = {
+    KJV: "King James",
+    WEB: "World English Bible",
+    BSB: "Berean Standard Bible",
+    ASV: "American Standard Version",
+  };
+  const name = names[translation] || "King James";
   const which = count === 1 ? "One quotation above does" : `${count} quotations above do`;
   return `\n\nQUOTATION CHECK\n${which} not match the stored ${name} text word for word. Open the passage in the reader and read it there. Scripture is the final authority.`;
 }

@@ -67,6 +67,8 @@ test("a retrieved line is kept apart from explanation", () => {
 test("WEB is not instructed as if it were ESV", () => {
   assert.match(translationGuidance("WEB"), /World English Bible/);
   assert.match(translationGuidance("WEB"), /Do not label it ESV/);
+  assert.match(translationGuidance("BSB"), /Berean Standard Bible/);
+  assert.match(translationGuidance("ASV"), /American Standard Version/);
   assert.match(translationGuidance("ESV"), /not offered/);
   assert.match(translationGuidance("KJV"), /King James Version/);
 });
