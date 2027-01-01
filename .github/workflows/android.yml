@@ -1,0 +1,59 @@
+name: Android
+
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Build debug APK and unsigned release AAB
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+
+      - name: Confirm the release bundle is unsigned
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
+          aab = Path("app/build/outputs/bundle/release/app-release.aab")
+          assert aab.exists(), aab
+          with zipfile.ZipFile(aab) as zf:
+              names = zf.namelist()
+          signed = [n for n in names if n.startswith("META-INF/") and (n.endswith(".RSA") or n.endswith(".DSA") or n.endswith(".EC") or n.endswith(".SF"))]
+          assert not signed, f"release AAB should be unsigned, found {signed}"
+          print("unsigned AAB ok", aab, aab.stat().st_size)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holybiblegpt-android
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error

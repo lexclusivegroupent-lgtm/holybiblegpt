@@ -1,0 +1,7 @@
+# Copy values into the environment, or into android/keystore.properties
+# (gitignored). Do not put real passwords in this file.
+#
+# ANDROID_KEYSTORE_PATH=/absolute/path/to/holybiblegpt-upload.jks
+# ANDROID_KEYSTORE_ALIAS=holybiblegpt-upload
+# ANDROID_KEYSTORE_PASSWORD=
+# ANDROID_KEY_PASSWORD=

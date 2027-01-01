@@ -1,0 +1,31 @@
+{
+  "packageId": "com.christiansdeck.holybiblegpt",
+  "host": "holybiblegpt.com",
+  "name": "Holy Bible GPT",
+  "launcherName": "Holy Bible",
+  "display": "standalone",
+  "themeColor": "#000000",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#000000",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://holybiblegpt.com/icons/android-chrome-512x512.png",
+  "maskableIconUrl": "https://holybiblegpt.com/icons/android-chrome-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "",
+    "alias": ""
+  },
+  "appVersionName": "2.0",
+  "appVersionCode": 100,
+  "shortcuts": [],
+  "generatorApp": "HolyBibleGPT hand-written TWA (Bubblewrap-compatible)",
+  "fallbackType": "webview",
+  "enableSiteSettingsShortcut": true,
+  "orientation": "default",
+  "minSdkVersion": 24
+}

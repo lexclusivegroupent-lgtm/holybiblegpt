@@ -49,6 +49,6 @@ Canonical URLs have no trailing slash and use `https://holybiblegpt.com`. `holy-
 
 A trailing slash such as `/about/` is a 301 to `/about`. Unknown paths and invalid Bible book or chapter URLs are HTTP 404 with `noindex`. `html_handling: "drop-trailing-slash"` still maps `/about` to `about/index.html`.
 
-## Not in this repo
+## Android
 
-This is not an Android or iOS project. There is no Gemini key.
+The Google Play app is a Trusted Web Activity in `android/`. It opens `https://holybiblegpt.com`, so site deploys reach installed apps without a new store upload. Release signing, the Play upload-key reset, and the store checklist are in `docs/ANDROID-RELEASE.md`. There is no iOS project and no Gemini key.

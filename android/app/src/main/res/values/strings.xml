@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Holy Bible GPT</string>
+    <string name="launchUrl">https://holybiblegpt.com/</string>
+    <string name="hostName">holybiblegpt.com</string>
+    <string name="providerAuthority">com.christiansdeck.holybiblegpt.fileprovider</string>
+    <string name="assetStatements">
+        [{
+            \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+            \"target\": {
+                \"namespace\": \"android_app\",
+                \"package_name\": \"com.christiansdeck.holybiblegpt\",
+                \"site\": \"https://holybiblegpt.com\"
+            }
+        }]
+    </string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_detail">Holy Bible GPT needs a network connection to open. Reconnect, then try again. Pages already cached on this device can still open once the connection returns.</string>
+    <string name="offline_retry">Try again</string>
+</resources>
