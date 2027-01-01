@@ -31,7 +31,7 @@ const REF_REGEX = /^((?:\d\s+)?[A-Za-z]+(?:\s+[A-Za-z]+)*)\s+(\d+)(?::(\d+))?$/;
 const bibleCache = new Map<string, Promise<Map<string, { number: number; text: string }[]>>>();
 
 function storedBible(translation: Translation) {
-  const key = translation === Translation.WEB ? 'WEB' : translation === Translation.KJV ? 'KJV' : 'NONE';
+  const key = translation === Translation.ESV ? 'NONE' : translation;
   let pending = bibleCache.get(key);
   if (!pending) {
     pending = loadBundledIndex(translation);
@@ -89,7 +89,7 @@ The reader is using ${translation}. Name references only.`;
       const resolved = await resolveTopicSearch(raw, async (book: string, chapter: string, verse: number) => {
         const stored = chapterVerses(index, book, chapter);
         if (stored) return chooseVerseText(stored, null, verse);
-        if (translation !== Translation.KJV && translation !== Translation.WEB) return null;
+        if (translation === Translation.ESV) return null;
         try {
           const fetched = await getVerseText(translation, book, chapter);
           return chooseVerseText(null, fetched, verse);

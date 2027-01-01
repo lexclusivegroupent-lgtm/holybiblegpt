@@ -8,10 +8,12 @@ import CrossReferencePanel from './CrossReferencePanel';
 import { ShareCardDialog, ShareCardRequest } from './ShareCardDialog';
 import { useAuth } from './AuthProvider';
 import SaveAcrossDevicesNote from './SaveAcrossDevicesNote';
+import VersionSelect from './VersionSelect';
 
 interface BibleReaderProps {
   state: ReaderState;
   translation: Translation;
+  onTranslationChange?: (translation: Translation) => void;
   onClose: () => void;
   onNavigate: (book: string, chapter: string) => void;
   onOpenBook?: (book: string) => void;
@@ -25,6 +27,7 @@ const ALL_BOOKS = [...BIBLE_BOOKS, ...HISTORICAL_BOOKS];
 const BibleReader: React.FC<BibleReaderProps> = ({
   state,
   translation,
+  onTranslationChange,
   onNavigate,
   onOpenBook,
   onStudyVerse,
@@ -125,22 +128,22 @@ const BibleReader: React.FC<BibleReaderProps> = ({
     setCardBusy(true);
     setCardNotice('');
     try {
-      const { resolveKjvPassage, passageFilename } = await import('../services/shareCard/resolvePassage');
-      const passage = await resolveKjvPassage(state.book, state.chapter, selectedVerse);
+      const { resolvePassage, passageFilename } = await import('../services/shareCard/resolvePassage');
+      const passage = await resolvePassage(state.book, state.chapter, selectedVerse, translation);
       if (!passage) {
-        setCardNotice('This passage is not in the stored King James text.');
+        setCardNotice(`This passage is not in the stored ${translation} text.`);
         return;
       }
       setShareRequest({
         quote: passage.text,
-        reference: `${passage.reference} KJV`,
+        reference: `${passage.reference} ${translation}`,
         filename: passageFilename(passage.reference),
-        shareText: `“${passage.text}” — ${passage.reference} KJV`,
-        note: translation === Translation.KJV ? '' : 'This card quotes the stored King James text.',
+        shareText: `“${passage.text}” — ${passage.reference} ${translation}`,
+        note: '',
       });
       closeVerseMenu();
     } catch {
-      setCardNotice('The stored King James text did not load.');
+      setCardNotice(`The stored ${translation} text did not load.`);
     } finally {
       setCardBusy(false);
     }
@@ -231,6 +234,15 @@ const BibleReader: React.FC<BibleReaderProps> = ({
               <option key={i + 1} value={i + 1}>{i + 1}</option>
             ))}
           </select>
+
+          {onTranslationChange && (
+            <VersionSelect
+              id="reader-translation"
+              value={translation}
+              onChange={onTranslationChange}
+              compact
+            />
+          )}
 
           <span className={`text-[8px] uppercase tracking-widest font-bold shrink-0 hidden sm:inline ${isOffline ? 'text-emerald-500' : 'text-stone-600'}`}>
             {isOffline ? '● Offline' : '● Live'}

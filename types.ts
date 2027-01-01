@@ -24,7 +24,9 @@ export enum AppMode {
 export enum Translation {
   KJV = 'KJV',
   ESV = 'ESV',
-  WEB = 'WEB'
+  WEB = 'WEB',
+  BSB = 'BSB',
+  ASV = 'ASV'
 }
 
 export interface Highlight {

@@ -21,3 +21,12 @@
 /bible/kjv.json
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/bible/bsb.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/bible/web.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/bible/asv.json
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+

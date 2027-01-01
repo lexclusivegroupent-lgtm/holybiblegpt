@@ -32,7 +32,9 @@ export function createKjvStore(chapters) {
     },
     verseCountFor(book, chapter) {
       const stored = index.get(`${canonicalBook(book)}|${String(chapter)}`);
-      if (stored?.length) return stored.length;
+      if (stored?.length) {
+        return stored.reduce((max, verse) => Math.max(max, Number(verse.number) || 0), 0);
+      }
       return chapterVerseCount(canonicalBook(book), chapter);
     },
     lookup(book, chapter, verse) {

@@ -1,7 +1,7 @@
 # Holy Bible GPT
 
 > Free, Scripture-first Bible study tool from The Christian's Deck. Read the
-> full King James Version and the World English Bible online, ask Bible questions and get
+> full King James Version, Berean Standard Bible, World English Bible, and American Standard Version online, ask Bible questions and get
 > AI-assisted, Scripture-cited answers, explore cross-references, and study
 > Bible theology — all free, with no account required and no ads. The Bible
 > itself is treated as the final, sole authority; the AI is a study aid, not

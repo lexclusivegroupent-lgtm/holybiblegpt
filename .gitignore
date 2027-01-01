@@ -29,6 +29,7 @@ dist-ssr
 test-results
 playwright-report
 blob-report
+.cache
 
 # Android / Play signing. Never commit a keystore or its passwords.
 android/.gradle/

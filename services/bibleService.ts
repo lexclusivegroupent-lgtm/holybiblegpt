@@ -2,6 +2,7 @@
 import { Translation } from "../types";
 import { formatRetrievedBlock, KEYWORD_REASON, keywordRetrieval, planRetrieval } from "./scriptureGrounding.mjs";
 import { loadBundledIndex } from "./scriptureSearch.mjs";
+import { bundledBiblePath, usableTranslation } from "./bibleVersions.mjs";
 
 export interface VerseData {
   number: number;
@@ -130,15 +131,20 @@ const fetchESV = async (book: string, chapter: string): Promise<VerseData[]> => 
   return data.verses;
 };
 
-// ── KJV Fetch (public domain via bible-api.com) ────────────────────────────────
+// ── Bundled public-domain versions ────────────────────────────────────────────
+// Each file is fetched only when that version is first needed. KJV stays the
+// default and keeps its bible-api.com fallback plus the offline prefetch.
 
-let kjvIndex: Promise<Map<string, VerseData[]>> | null = null;
+const versionIndexes = new Map<string, Promise<Map<string, VerseData[]>>>();
 
-const loadKjvIndex = (): Promise<Map<string, VerseData[]>> => {
-  if (!kjvIndex) {
-    kjvIndex = fetch('/bible/kjv.json')
+const loadVersionIndex = (translation: string): Promise<Map<string, VerseData[]>> => {
+  const path = bundledBiblePath(translation);
+  if (!path) return Promise.reject(new Error(`No bundled file for ${translation}`));
+  let pending = versionIndexes.get(translation);
+  if (!pending) {
+    pending = fetch(path)
       .then((res) => {
-        if (!res.ok) throw new Error('Local KJV file missing');
+        if (!res.ok) throw new Error(`Local ${translation} file missing`);
         return res.json();
       })
       .then((rows: Array<{ book: string; chapter: string; verses: VerseData[] }>) => {
@@ -147,17 +153,18 @@ const loadKjvIndex = (): Promise<Map<string, VerseData[]>> => {
         return map;
       })
       .catch((err) => {
-        kjvIndex = null;
+        versionIndexes.delete(translation);
         throw err;
       });
+    versionIndexes.set(translation, pending);
   }
-  return kjvIndex;
+  return pending;
 };
 
 const fetchKJV = async (book: string, chapter: string): Promise<VerseData[]> => {
   const canonical = book === 'Psalm' ? 'Psalms' : book;
   try {
-    const local = (await loadKjvIndex()).get(`${canonical}|${chapter}`);
+    const local = (await loadVersionIndex('KJV')).get(`${canonical}|${chapter}`);
     if (local?.length) return local;
   } catch {
     // bible-api.com remains the fallback when the local file cannot be read.
@@ -169,14 +176,15 @@ const fetchKJV = async (book: string, chapter: string): Promise<VerseData[]> => 
   return data.verses.map((v: any) => ({ number: v.verse, text: v.text.trim() }));
 };
 
-// ── WEB Fetch (World English Bible, public domain) ────────────────────────────
-
-const fetchWEB = async (book: string, chapter: string): Promise<VerseData[]> => {
-  const data = await fetchWithRetry(
-    `https://bible-api.com/${encodeURIComponent(book)}%20${chapter}?translation=web`
-  );
-  if (!data.verses?.length) throw new Error('No WEB verses returned');
-  return data.verses.map((v: any) => ({ number: v.verse, text: v.text.trim() }));
+const fetchBundledVersion = async (
+  translation: string,
+  book: string,
+  chapter: string,
+): Promise<VerseData[]> => {
+  const canonical = book === 'Psalm' ? 'Psalms' : book;
+  const local = (await loadVersionIndex(translation)).get(`${canonical}|${chapter}`);
+  if (!local?.length) throw new Error(`No ${translation} verses for ${canonical} ${chapter}`);
+  return local;
 };
 
 // ── Primary Verse Fetcher ──────────────────────────────────────────────────────
@@ -212,12 +220,12 @@ export const getVerseText = async (
         console.info('ESV text was not served:', esvErr?.message || esvErr);
         return [{
           number: 0,
-          text: 'The English Standard Version is not available. This site will not show another translation under the ESV label. ESV text requires a Crossway license and API key, and the required copyright notice. Read the King James Version or the World English Bible. This notice is not Bible text.',
+          text: 'The English Standard Version is not available. This site will not show another translation under the ESV label. ESV text requires a Crossway license and API key, and the required copyright notice. Read the King James Version, Berean Standard Bible, World English Bible, or American Standard Version. This notice is not Bible text.',
           isNotice: true,
         }];
       }
-    } else if (translation === Translation.WEB) {
-      verses = await fetchWEB(book, chapter);
+    } else if (translation === Translation.BSB || translation === Translation.WEB || translation === Translation.ASV) {
+      verses = await fetchBundledVersion(translation, book, chapter);
     } else {
       verses = await fetchKJV(book, chapter);
     }
@@ -383,7 +391,7 @@ export const groundUserMessage = async (
   if (message.includes('RETRIEVED SCRIPTURE')) {
     message = message.slice(0, message.search(/\n\s*RETRIEVED SCRIPTURE/i)).trim() || message;
   }
-  const usable = translation === Translation.ESV ? Translation.KJV : translation;
+  const usable = usableTranslation(translation) as Translation;
   let plan = planRetrieval(message, readingContext);
   if (!plan.items.length) {
     const index = await loadBundledIndex(usable);

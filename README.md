@@ -6,8 +6,8 @@ The public site is [https://holybiblegpt.com](https://holybiblegpt.com).
 
 ## What is in this repo
 
-- A React and Vite reader for the King James Version and the World English Bible. The King James Version is committed in `public/bible/kjv.json` (public domain, 1,189 chapters). The build fails if that file is incomplete or a stored quotation does not match it.
-- The study aid answers from the Worker at `POST /api/ask` on Cloudflare Workers AI. Visitors do not need an account. The Worker retrieves the King James lines itself, ignores any scripture block sent by the browser, and replaces a quotation that does not match the stored KJV. See `docs/cloudflare-api.md`.
+- A React and Vite reader for the King James Version, the Berean Standard Bible, the World English Bible, and the American Standard Version. The King James Version is the default and is committed in `public/bible/kjv.json` (public domain, 1,189 chapters). The other versions are committed beside it. The build fails if a stored Bible file is incomplete or a stored quotation does not match the KJV. See `docs/BIBLE-VERSIONS.md`.
+- The study aid answers from the Worker at `POST /api/ask` on Cloudflare Workers AI. Visitors do not need an account. The Worker retrieves lines from the selected version itself, ignores any scripture block sent by the browser, and replaces a quotation that does not match that stored text. The default is the KJV. See `docs/cloudflare-api.md`.
 - Sign-in uses [Puter.js](https://js.puter.com/v2/) in the browser. There is no separate account system. A signed-in reader falls back to Puter's AI only when `/api/ask` is unavailable.
 - Chapter pages, book indexes, the homepage, and the info and legal pages in the sitemap are prerendered with a title, a description, a canonical URL, and the page content in the initial HTML. Chapter pages include the King James text.
 - The Cloudflare Worker serves the site, the ESV proxy, sync, the free-question counter, billing, reports, and daily verse push. Account data uses D1 once it is bound. Plus checkout stays off while `PLUS_CHECKOUT_ENABLED` is `false`. Push stays off until its secrets are set. See `docs/cloudflare-api.md`.
@@ -29,7 +29,7 @@ npm test
 npm run build
 ```
 
-`npm test` checks the King James file and every stored quotation. `npm run build` runs those checks, then Vite, then prerender. Prerender writes `dist/` pages and `public/sitemap.xml`.
+`npm test` checks the King James file, the other stored versions, and every stored quotation. `npm run build` runs those checks, then Vite, then prerender. Prerender writes `dist/` pages and `public/sitemap.xml`.
 
 ## Environment
 

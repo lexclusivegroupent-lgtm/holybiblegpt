@@ -3,6 +3,7 @@
 // Psalm → Psalms come from the Scripture-grounding helper.
 
 import { bookFromPrefix, canonicalBook } from "./bibleBooks.mjs";
+import { bundledBiblePath as versionBiblePath } from "./bibleVersions.mjs";
 
 export const MAX_SEARCH_VERSES = 5;
 export const MAX_RANGE_SPAN = 8;
@@ -83,9 +84,7 @@ export function chooseVerseText(storedChapter, fetchedChapter, verseNumber) {
 }
 
 export function bundledBiblePath(translation) {
-  if (translation === "KJV") return "/bible/kjv.json";
-  if (translation === "WEB") return "/bible/web.json";
-  return null;
+  return versionBiblePath(translation);
 }
 
 export async function loadBundledIndex(translation, fetchImpl = globalThis.fetch) {

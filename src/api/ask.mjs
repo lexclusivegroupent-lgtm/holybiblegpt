@@ -1,5 +1,6 @@
 import { json, readJson } from './responses.mjs';
-import { loadKjvStore, rankedD1Search } from './kjvLoad.mjs';
+import { loadBibleStore, loadKjvStore, rankedD1Search } from './kjvLoad.mjs';
+import { usableTranslation } from '../../services/bibleVersions.mjs';
 import {
   KEYWORD_REASON,
   capNotes,
@@ -38,7 +39,7 @@ const MODES = new Set([
   'context', 'daily_plan', 'kids', 'prayer_help', 'theologian',
   'chapter_overview', 'genre', 'historical',
 ]);
-const TRANSLATIONS = new Set(['KJV', 'WEB', 'ESV']);
+const TRANSLATIONS = new Set(['KJV', 'WEB', 'ESV', 'BSB', 'ASV']);
 
 export const ASK_ERRORS = {
   rateLimited: {
@@ -168,6 +169,7 @@ function sseResponse(text, extraHeaders) {
 }
 
 async function retrieveForQuestion(question, readingContext, translation, store, env) {
+  const usable = usableTranslation(translation);
   const lookupCount = store ? (book, chapter) => store.verseCountFor(book, chapter) : undefined;
   let plan = planRetrieval(question, readingContext, lookupCount);
   if (!plan.items.length && store) {
@@ -178,49 +180,31 @@ async function retrieveForQuestion(question, readingContext, translation, store,
       }),
     );
     let items = keywordRetrieval(question, index);
-    if (!items.length) {
+    if (!items.length && usable === 'KJV') {
       items = await rankedD1Search(env?.DB, extractSearchTerms(question));
     }
     if (items.length) plan = { reason: KEYWORD_REASON, items };
   }
 
-  const usable = translation === 'WEB' ? 'WEB' : 'KJV';
   const lines = [];
   let count = 0;
   for (const item of plan.items) {
     if (count >= 25) break;
-    let verses = [];
-    if (usable === 'KJV' && store) {
-      verses = store.chapterVerses(item.book, item.chapter);
-    } else if (usable === 'WEB') {
-      verses = await fetchWebChapter(item.book, item.chapter);
-      if (!verses.length && store) verses = store.chapterVerses(item.book, item.chapter);
-    }
+    const verses = store ? store.chapterVerses(item.book, item.chapter) : [];
     for (const verse of verses) {
       if (verse.number < item.start || verse.number > item.end) continue;
-      const label = usable === 'WEB' && verses.length ? 'WEB' : 'KJV';
-      lines.push(`"${verse.text}"\n— ${item.book} ${item.chapter}:${verse.number} (${label})`);
+      lines.push(`"${verse.text}"\n— ${item.book} ${item.chapter}:${verse.number} (${usable})`);
       count += 1;
       if (count >= 25) break;
     }
   }
+  const esvNote = translation === 'ESV'
+    ? 'The reader selected ESV. ESV text was not retrieved. Any lines below are KJV and must not be labeled ESV.\n'
+    : '';
   return {
     plan,
-    block: formatRetrievedBlock(usable === 'WEB' && translation === 'WEB' ? 'WEB' : 'KJV', lines, plan.reason, capNotes(plan.items)),
+    block: `${esvNote}${formatRetrievedBlock(usable, lines, plan.reason, capNotes(plan.items))}`,
   };
-}
-
-async function fetchWebChapter(book, chapter) {
-  try {
-    const url = `https://bible-api.com/${encodeURIComponent(book)}%20${encodeURIComponent(chapter)}?translation=web`;
-    const res = await fetch(url);
-    if (!res.ok) return [];
-    const data = await res.json();
-    if (!Array.isArray(data.verses)) return [];
-    return data.verses.map((verse) => ({ number: Number(verse.verse), text: String(verse.text || '').trim() }));
-  } catch {
-    return [];
-  }
 }
 
 function classifyAiError(err) {
@@ -315,7 +299,9 @@ export async function handleAskApi(request, env, deps = {}) {
   const parsed = parseAskBody(body);
   if (!parsed.ok) return errorResponse('invalid', 400);
 
-  const store = await loadKjvStore(env, request, deps);
+  const store = parsed.translation === 'KJV' || parsed.translation === 'ESV'
+    ? await loadKjvStore(env, request, deps)
+    : await loadBibleStore(parsed.translation, env, request, deps);
   const last = parsed.history[parsed.history.length - 1];
   const retrieved = await retrieveForQuestion(
     last.content,
@@ -347,7 +333,7 @@ export async function handleAskApi(request, env, deps = {}) {
     const raw = await readAiText(stream);
     if (!raw) return errorResponse('unavailable', 502);
     const lookup = async (book, chapter) => (store ? store.chapterVerses(book, chapter) : []);
-    const checked = await verifyAndFixQuotations(raw, lookup, parsed.translation === 'WEB' ? 'WEB' : 'KJV');
+    const checked = await verifyAndFixQuotations(raw, lookup, usableTranslation(parsed.translation));
     return sseResponse(checked.text, limitHeader);
   } catch (err) {
     const { kind, status } = classifyAiError(err);

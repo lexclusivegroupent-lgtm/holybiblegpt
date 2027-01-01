@@ -359,7 +359,9 @@ const puterAlreadySignedIn = (): boolean => {
 // match word for word get a short note at the end of the answer.
 const withQuotationCheck = async (answer: string, translation: Translation): Promise<string> => {
   try {
-    const usable = translation === Translation.WEB ? Translation.WEB : Translation.KJV;
+    const usable = translation === Translation.BSB || translation === Translation.WEB || translation === Translation.ASV
+      ? translation
+      : Translation.KJV;
     const result = await checkQuotations(answer, async (book: string, chapter: string) => {
       const verses = await getVerseText(usable, book, chapter);
       return verses.filter(v => !v.isNotice).map(v => ({ number: v.number, text: v.text }));

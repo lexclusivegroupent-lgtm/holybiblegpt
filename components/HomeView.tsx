@@ -42,7 +42,7 @@ const HomeView: React.FC<HomeViewProps> = ({ onAsk, onOpenPassage, onOpenBook, o
     let cancelled = false;
     setPassage(null);
     import('../services/shareCard/resolvePassage')
-      .then(({ resolveKjvPassageFromRef }) => resolveKjvPassageFromRef(dailyVerse.ref))
+      .then(({ resolvePassageFromRef }) => resolvePassageFromRef(dailyVerse.ref, translation))
       .then((resolved) => {
         if (!cancelled && resolved) {
           setPassage({ text: resolved.text, reference: resolved.reference });
@@ -52,10 +52,12 @@ const HomeView: React.FC<HomeViewProps> = ({ onAsk, onOpenPassage, onOpenBook, o
     return () => {
       cancelled = true;
     };
-  }, [dailyVerse.ref]);
+  }, [dailyVerse.ref, translation]);
 
-  const shownText = passage?.text ?? (opensMidSentence ? '' : dailyVerse.text);
-  const shownRef = passage ? `${passage.reference} KJV` : (opensMidSentence ? '' : `${dailyVerse.ref} KJV`);
+  const shownText = passage?.text ?? (translation === Translation.KJV && !opensMidSentence ? dailyVerse.text : '');
+  const shownRef = passage
+    ? `${passage.reference} ${translation}`
+    : (translation === Translation.KJV && !opensMidSentence ? `${dailyVerse.ref} KJV` : '');
 
   const handleComplete = () => {
     storage.markDayComplete(today);
@@ -82,25 +84,25 @@ const HomeView: React.FC<HomeViewProps> = ({ onAsk, onOpenPassage, onOpenBook, o
   const handleShare = async () => {
     setShareError('');
     try {
-      const { resolveKjvPassageFromRef, passageFilename } = await import('../services/shareCard/resolvePassage');
+      const { resolvePassageFromRef, passageFilename } = await import('../services/shareCard/resolvePassage');
       const resolved = passage
         ? null
-        : await resolveKjvPassageFromRef(dailyVerse.ref);
+        : await resolvePassageFromRef(dailyVerse.ref, translation);
       const text = passage?.text ?? resolved?.text;
       const reference = passage?.reference ?? resolved?.reference;
       if (!text || !reference) {
-        setShareError('The stored King James text did not load.');
+        setShareError(`The stored ${translation} text did not load.`);
         return;
       }
       setShareRequest({
         quote: text,
-        reference: `${reference} KJV`,
+        reference: `${reference} ${translation}`,
         label: 'Verse of the Day',
         filename: passageFilename(reference),
-        shareText: `“${text}” — ${reference} KJV`,
+        shareText: `“${text}” — ${reference} ${translation}`,
       });
     } catch {
-      setShareError('The stored King James text did not load.');
+      setShareError(`The stored ${translation} text did not load.`);
     }
   };
 
