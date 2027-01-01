@@ -1,12 +1,24 @@
 import { json, readJson } from './responses.mjs';
+import { loadKjvStore, rankedD1Search } from './kjvLoad.mjs';
+import {
+  KEYWORD_REASON,
+  capNotes,
+  extractSearchTerms,
+  formatRetrievedBlock,
+  keywordRetrieval,
+  planRetrieval,
+  stripClientScripture,
+  verifyAndFixQuotations,
+} from '../../services/scriptureGrounding.mjs';
+import { indexChapters } from '../../services/scriptureSearch.mjs';
 
 // POST /api/ask — the study helper for everyone, no account needed.
 //
 // Runs on Cloudflare Workers AI (binding AI in wrangler.jsonc). The system
 // prompt is built here from the chosen mode (deps.buildSystemPrompt), so a
-// caller can only send the conversation, never its own instructions. The
-// browser still adds the RETRIEVED SCRIPTURE block from the local KJV before
-// it sends the question, exactly as it did for Puter.
+// caller can only send the conversation, never its own instructions.
+// Scripture is retrieved on the server from the stored KJV. A client-supplied
+// RETRIEVED SCRIPTURE block is ignored.
 //
 // Limits: AI_RATE_LIMITER (per IP) and AI_GLOBAL_RATE_LIMITER (whole site)
 // are Workers rate limiting bindings. Missing bindings skip that check.
@@ -83,7 +95,8 @@ export function parseAskBody(body) {
   for (const item of body.messages.slice(-MAX_MESSAGES)) {
     if (!item || (item.role !== 'user' && item.role !== 'assistant')) return { ok: false };
     if (typeof item.content !== 'string') return { ok: false };
-    const content = item.content.trim();
+    const raw = item.content.trim();
+    const content = item.role === 'user' ? stripClientScripture(raw) : raw;
     if (!content) continue;
     if (content.length > MAX_MESSAGE_CHARS) return { ok: false };
     history.push({ role: item.role, content });
@@ -98,7 +111,116 @@ export function parseAskBody(body) {
   if (total > MAX_TOTAL_CHARS) return { ok: false };
   while (history.length && history[0].role !== 'user') history.shift();
 
-  return { ok: true, mode, translation, kidsMode, history };
+  const readingContext = typeof body.readingContext === 'string' ? body.readingContext.trim().slice(0, 80) : '';
+  return { ok: true, mode, translation, kidsMode, history, readingContext };
+}
+
+function textFromAiEvent(data) {
+  if (!data || data === '[DONE]') return '';
+  try {
+    const parsed = JSON.parse(data);
+    const delta = parsed?.choices?.[0]?.delta?.content ?? parsed?.choices?.[0]?.text;
+    if (typeof delta === 'string') return delta;
+    const piece = parsed?.response;
+    if (typeof piece === 'string') return piece;
+    if (typeof piece === 'number' && Number.isFinite(piece)) return String(piece);
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+async function readAiText(stream) {
+  if (stream instanceof ReadableStream) {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let full = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split(/\r?\n/);
+      buffer = events.pop() ?? '';
+      for (const line of events) {
+        if (!line.startsWith('data:')) continue;
+        full += textFromAiEvent(line.slice(5).trim());
+      }
+    }
+    if (buffer.startsWith('data:')) full += textFromAiEvent(buffer.slice(5).trim());
+    return full;
+  }
+  return stream?.response ?? stream?.choices?.[0]?.message?.content ?? '';
+}
+
+function sseResponse(text, extraHeaders) {
+  const payload = `data: ${JSON.stringify({ response: text })}\n\ndata: [DONE]\n\n`;
+  return new Response(payload, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'X-AI-Model': ASK_MODEL,
+      ...extraHeaders,
+    },
+  });
+}
+
+async function retrieveForQuestion(question, readingContext, translation, store, env) {
+  const lookupCount = store ? (book, chapter) => store.verseCountFor(book, chapter) : undefined;
+  let plan = planRetrieval(question, readingContext, lookupCount);
+  if (!plan.items.length && store) {
+    const index = indexChapters(
+      [...store.chapters.entries()].map(([key, verses]) => {
+        const [book, chapter] = key.split('|');
+        return { book, chapter, verses };
+      }),
+    );
+    let items = keywordRetrieval(question, index);
+    if (!items.length) {
+      items = await rankedD1Search(env?.DB, extractSearchTerms(question));
+    }
+    if (items.length) plan = { reason: KEYWORD_REASON, items };
+  }
+
+  const usable = translation === 'WEB' ? 'WEB' : 'KJV';
+  const lines = [];
+  let count = 0;
+  for (const item of plan.items) {
+    if (count >= 25) break;
+    let verses = [];
+    if (usable === 'KJV' && store) {
+      verses = store.chapterVerses(item.book, item.chapter);
+    } else if (usable === 'WEB') {
+      verses = await fetchWebChapter(item.book, item.chapter);
+      if (!verses.length && store) verses = store.chapterVerses(item.book, item.chapter);
+    }
+    for (const verse of verses) {
+      if (verse.number < item.start || verse.number > item.end) continue;
+      const label = usable === 'WEB' && verses.length ? 'WEB' : 'KJV';
+      lines.push(`"${verse.text}"\n— ${item.book} ${item.chapter}:${verse.number} (${label})`);
+      count += 1;
+      if (count >= 25) break;
+    }
+  }
+  return {
+    plan,
+    block: formatRetrievedBlock(usable === 'WEB' && translation === 'WEB' ? 'WEB' : 'KJV', lines, plan.reason, capNotes(plan.items)),
+  };
+}
+
+async function fetchWebChapter(book, chapter) {
+  try {
+    const url = `https://bible-api.com/${encodeURIComponent(book)}%20${encodeURIComponent(chapter)}?translation=web`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!Array.isArray(data.verses)) return [];
+    return data.verses.map((verse) => ({ number: Number(verse.verse), text: String(verse.text || '').trim() }));
+  } catch {
+    return [];
+  }
 }
 
 function classifyAiError(err) {
@@ -193,9 +315,24 @@ export async function handleAskApi(request, env, deps = {}) {
   const parsed = parseAskBody(body);
   if (!parsed.ok) return errorResponse('invalid', 400);
 
+  const store = await loadKjvStore(env, request, deps);
+  const last = parsed.history[parsed.history.length - 1];
+  const retrieved = await retrieveForQuestion(
+    last.content,
+    parsed.readingContext,
+    parsed.translation,
+    store,
+    env,
+  );
+  const groundedHistory = parsed.history.map((message, index) => (
+    index === parsed.history.length - 1
+      ? { ...message, content: `${message.content}\n\n${retrieved.block}` }
+      : message
+  ));
+
   const messages = [
     { role: 'system', content: buildSystemPrompt(parsed.mode, parsed.translation, parsed.kidsMode) },
-    ...parsed.history,
+    ...groundedHistory,
   ];
 
   const started = Date.now();
@@ -207,22 +344,11 @@ export async function handleAskApi(request, env, deps = {}) {
       temperature: ASK_TEMPERATURE,
     });
     console.log(JSON.stringify({ message: 'ask started', mode: parsed.mode, turns: parsed.history.length, ms: Date.now() - started }));
-    if (stream instanceof ReadableStream) {
-      return new Response(stream, {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/event-stream; charset=utf-8',
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-          'X-AI-Model': ASK_MODEL,
-          ...limitHeader,
-        },
-      });
-    }
-    // Some runtimes return a whole answer even when a stream was asked for.
-    const text = stream?.response ?? stream?.choices?.[0]?.message?.content ?? '';
-    if (!text) return errorResponse('unavailable', 502);
-    return json({ response: text }, 200, { 'X-AI-Model': ASK_MODEL });
+    const raw = await readAiText(stream);
+    if (!raw) return errorResponse('unavailable', 502);
+    const lookup = async (book, chapter) => (store ? store.chapterVerses(book, chapter) : []);
+    const checked = await verifyAndFixQuotations(raw, lookup, parsed.translation === 'WEB' ? 'WEB' : 'KJV');
+    return sseResponse(checked.text, limitHeader);
   } catch (err) {
     const { kind, status } = classifyAiError(err);
     console.error(JSON.stringify({ message: 'ask failed', kind, ms: Date.now() - started }));

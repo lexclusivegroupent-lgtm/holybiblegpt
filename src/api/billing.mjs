@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
-import { secretsMatch } from '../../api/_lib/secureCompare.mjs';
-import { USERNAME_RE, verifyPuterIdentity } from '../../api/_lib/puterIdentity.mjs';
+import { secretsMatch } from './_lib/secureCompare.mjs';
+import { USERNAME_RE, verifyPuterIdentity } from './_lib/puterIdentity.mjs';
 import {
   describeBilling,
   isProSubscriptionStatus,
@@ -10,7 +10,7 @@ import {
   sessionGrantsPlus,
   subscriptionIdFromInvoice,
 } from '../../services/billingAvailability.mjs';
-import { createCheckoutHandler, createPortalHandler } from '../../api/_lib/userHandlers.mjs';
+import { createCheckoutHandler, createPortalHandler } from './_lib/userHandlers.mjs';
 import { openStore } from './d1kv.mjs';
 import { callHandler, json, readJson } from './responses.mjs';
 

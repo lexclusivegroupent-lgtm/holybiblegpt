@@ -100,7 +100,7 @@ const SupportView: React.FC<SupportViewProps> = ({ onOpenTerms }) => {
       <section className="glass-dark border border-white/5 rounded-[3rem] p-8 md:p-16 shadow-[0_30px_70px_rgba(0,0,0,0.6)] space-y-12">
         <div className="max-w-3xl mx-auto text-center space-y-8">
           <p className="bible-font text-2xl md:text-3xl text-stone-200 leading-relaxed font-light italic">
-            Reading, search, and AI study are free forever. Plus and gifts are optional.
+            Reading, search, and AI study are free forever. Gifts are optional.
           </p>
         </div>
 

@@ -60,7 +60,8 @@ for (const [label, width, height] of [['phone', 390, 844], ['desktop', 1280, 900
     expect(sent.mode).toBe('chat');
     expect(sent.translation).toBe('KJV');
     expect(sent.messages.every((m) => m.role === 'user' || m.role === 'assistant')).toBe(true);
-    expect(sent.messages.at(-1)!.content).toContain('RETRIEVED SCRIPTURE');
+    expect(sent.messages.at(-1)!.content).toBe('How do I deal with fear?');
+    expect(sent.messages.at(-1)!.content).not.toContain('RETRIEVED SCRIPTURE');
   });
 }
 

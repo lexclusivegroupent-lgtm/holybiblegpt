@@ -1,7 +1,6 @@
 // The committed King James Version is the text source. The build fails
-// unless all 1,189 chapters are present and the file matches its checksum.
-// Public domain. Spacing after LORD, GOD, and JEHOVAH was normalized to the
-// punctuation used by bible-api.com, checked on 10 Nov 2026.
+// unless all 1,189 chapters and 31,102 verses are present, the file matches
+// its checksum, and no verse still carries a marginal note or stray space.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -21,7 +20,11 @@ if (chapters.length !== 1189) {
   throw new Error(`KJV chapter count is ${chapters.length}, expected 1189.`);
 }
 
+const MARGINAL = /:\s*(Heb\.|or,|Gr\.|Chald\.)|…:|\s:\s/;
+const SPACE_BEFORE_PUNCT = /\s[,.;:!?]/;
+
 const seen = new Map();
+let verses = 0;
 for (const chapter of chapters) {
   if (!chapter.book || !chapter.chapter || !Array.isArray(chapter.verses) || chapter.verses.length === 0) {
     throw new Error(`Incomplete chapter record for ${chapter.book} ${chapter.chapter}`);
@@ -31,7 +34,20 @@ for (const chapter of chapters) {
     if (!verse.number || typeof verse.text !== 'string' || !verse.text.trim()) {
       throw new Error(`Empty verse in ${chapter.book} ${chapter.chapter}`);
     }
+    if (MARGINAL.test(verse.text)) {
+      throw new Error(`Marginal note in ${chapter.book} ${chapter.chapter}:${verse.number}: ${verse.text}`);
+    }
+    if (SPACE_BEFORE_PUNCT.test(verse.text)) {
+      throw new Error(`Stray space before punctuation in ${chapter.book} ${chapter.chapter}:${verse.number}`);
+    }
+    verses += 1;
   }
+}
+if (verses !== 31102) {
+  throw new Error(`KJV verse count is ${verses}, expected 31102.`);
+}
+if (seen.size !== 66) {
+  throw new Error(`KJV book count is ${seen.size}, expected 66.`);
 }
 for (const book of books) {
   if (seen.get(book.name) !== book.chapters) {
@@ -46,6 +62,10 @@ function verse(book, chapter, number) {
 
 const locks = {
   'Genesis 1:1': 'In the beginning God created the heaven and the earth.',
+  'Exodus 6:2': 'And God spake unto Moses, and said unto him, I am the LORD:',
+  '1 Samuel 3:7': 'Now Samuel did not yet know the LORD, neither was the word of the LORD yet revealed unto him.',
+  'Psalms 9:1': 'I will praise thee, O LORD, with my whole heart; I will shew forth all thy marvellous works.',
+  'Psalms 23:1': 'The LORD is my shepherd; I shall not want.',
   'John 3:16': 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.',
   'Philippians 4:7': 'And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.',
 };
@@ -55,4 +75,4 @@ for (const [ref, text] of Object.entries(locks)) {
   if (actual !== text) throw new Error(`${ref} does not match the locked KJV text.`);
 }
 
-console.log(`[verify-kjv] 1189 chapters, checksum ${hash.slice(0, 12)}.`);
+console.log(`[verify-kjv] 66 books, 1189 chapters, 31102 verses, checksum ${hash.slice(0, 12)}.`);

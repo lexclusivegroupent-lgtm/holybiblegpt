@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { authorizeCron } from '../api/_lib/cronAuth.mjs';
-import { PUTER_WHOAMI_URL, verifyPuterIdentity } from '../api/_lib/puterIdentity.mjs';
+import { authorizeCron } from '../src/api/_lib/cronAuth.mjs';
+import { PUTER_WHOAMI_URL, verifyPuterIdentity } from '../src/api/_lib/puterIdentity.mjs';
 import {
   createCheckoutHandler,
   createGetUsageHandler,
@@ -9,7 +9,7 @@ import {
   createPortalHandler,
   createSyncPullHandler,
   createSyncPushHandler,
-} from '../api/_lib/userHandlers.mjs';
+} from '../src/api/_lib/userHandlers.mjs';
 
 function mockRes() {
   return {

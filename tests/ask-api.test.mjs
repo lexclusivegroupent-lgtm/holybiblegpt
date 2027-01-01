@@ -75,6 +75,10 @@ test('POST /api/ask streams a Workers AI answer with no sign-in', async () => {
   assert.match(msgs[0].content, /Scripture is the final authority/);
   assert.match(msgs[0].content, /mode=chat t=KJV kids=false/);
   assert.equal(msgs.at(-1).role, 'user');
+  assert.match(msgs.at(-1).content, /What is grace\?/);
+  assert.match(msgs.at(-1).content, /RETRIEVED SCRIPTURE \(KJV\)/);
+  assert.match(msgs.at(-1).content, /Ephesians 2:8/);
+  assert.doesNotMatch(msgs.at(-1).content, /For by grace are ye saved through faith"'/);
 });
 
 test('the caller cannot send its own system prompt', async () => {

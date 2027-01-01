@@ -54,7 +54,8 @@
   // not a secret. donate.stripe.com is the host for donate links.
   "vars": {
     "APP_URL": "https://holybiblegpt.com",
-    "GIFT_URL": "https://donate.stripe.com/3cIcN57qad0l3bA6gAcEw00"
+    "GIFT_URL": "https://donate.stripe.com/3cIcN57qad0l3bA6gAcEw00",
+    "PLUS_CHECKOUT_ENABLED": "false"
   },
   // Workers AI answers /api/ask for every visitor without an account.
   // Free on the Workers Free plan up to 10,000 neurons a day (about 140

@@ -1,6 +1,5 @@
-// Fetches the full public-domain KJV text (all 1,189 canonical chapters) from
-// bible-api.com — the same source services/bibleService.ts uses for live
-// chapter fetches — and writes public/bible/kjv.json.
+// Rebuilds public/bible/kjv.json from the public-domain aruljohn/Bible-kjv
+// dataset. Prefer: node scripts/build-kjv.mjs
 //
 // This file currently only contains Genesis 1 (a stub), which silently
 // breaks the app's "offline KJV" feature for every other chapter. This

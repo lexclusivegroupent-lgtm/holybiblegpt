@@ -17,7 +17,7 @@ interface BibleReaderProps {
   onOpenBook?: (book: string) => void;
   onStudyVerse?: (mode: AppMode, verse: number) => void;
   onStudyChapter?: (mode: AppMode) => void;
-  onReport?: () => void;
+  onReport?: (answer?: string) => void;
 }
 
 const ALL_BOOKS = [...BIBLE_BOOKS, ...HISTORICAL_BOOKS];
@@ -384,6 +384,14 @@ const BibleReader: React.FC<BibleReaderProps> = ({
         </div>
       </div>
 
+      {onReport && (
+        <button
+          onClick={() => onReport()}
+          className="fixed bottom-6 right-6 z-40 px-4 py-3 rounded-xl text-[9px] font-bold uppercase tracking-widest glass-dark border border-white/10 text-stone-400 hover:text-[#D4AF37]"
+        >
+          Report this AI answer
+        </button>
+      )}
       <ShareCardDialog request={shareRequest} onClose={() => setShareRequest(null)} />
 
       {/* ── Verse Tool Menu ──────────────────────────────────────────────────── */}

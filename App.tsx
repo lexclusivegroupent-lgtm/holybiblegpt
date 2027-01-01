@@ -138,6 +138,7 @@ const App: React.FC = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showHistoricalWarning, setShowHistoricalWarning] = useState(false);
   const [showReportForm, setShowReportForm] = useState(false);
+  const [reportAnswer, setReportAnswer] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(() => sessionStorage.getItem('hbgpt_menu_open') === 'true');
 
   const [readerState, setReaderState] = useState<ReaderState>({
@@ -300,7 +301,7 @@ const App: React.FC = () => {
             />
           );
         }
-        return <BibleReader state={readerState} translation={currentTranslation} onClose={() => setActiveTab('home')} onNavigate={handleNavigateReader} onOpenBook={(book) => setReaderState(prev => ({ ...prev, book, chapter: '' }))} onStudyVerse={handleStudyVerse} onStudyChapter={handleStudyChapter} onReport={() => setShowReportForm(true)} />;
+        return <BibleReader state={readerState} translation={currentTranslation} onClose={() => setActiveTab('home')} onNavigate={handleNavigateReader} onOpenBook={(book) => setReaderState(prev => ({ ...prev, book, chapter: '' }))} onStudyVerse={handleStudyVerse} onStudyChapter={handleStudyChapter} onReport={(answer) => { setReportAnswer(typeof answer === 'string' ? answer : ''); setShowReportForm(true); }} />;
       case 'study':
         return (
           <ChatInterface
@@ -311,7 +312,7 @@ const App: React.FC = () => {
             pendingQuery={pendingQuery?.query}
             onQueryProcessed={() => { setPendingQuery(null); setCurrentMode(AppMode.CHAT); }}
             onClose={() => setActiveTab('read')}
-            onReport={() => setShowReportForm(true)}
+            onReport={(answer) => { setReportAnswer(typeof answer === 'string' ? answer : ''); setShowReportForm(true); }}
             onTabChange={setActiveTab}
             readingContext={readerState.book !== 'Genesis' || readerState.chapter !== '1'
               ? `${readerState.book} ${readerState.chapter}`
@@ -323,7 +324,7 @@ const App: React.FC = () => {
       case 'references': return <ReferencedView onOpenPassage={handleOpenPassage} />;
       case 'support': return <SupportView onOpenTerms={() => setActiveTab('terms')} />;
       case 'prayer': return <PrayerJournal />;
-      case 'settings': return <SettingsView onTabChange={setActiveTab} onReport={() => setShowReportForm(true)} />;
+      case 'settings': return <SettingsView onTabChange={setActiveTab} onReport={(answer) => { setReportAnswer(typeof answer === 'string' ? answer : ''); setShowReportForm(true); }} />;
       case 'privacy': return <PrivacyView />;
       case 'about': return <AboutView />;
       case 'terms': return <TermsView />;
@@ -395,7 +396,7 @@ const App: React.FC = () => {
       )}
       {showOnboarding && <Onboarding onAccept={() => setShowOnboarding(false)} />}
       {showHistoricalWarning && <HistoricalWarning onContinue={() => { storage.acceptWarning(); setShowHistoricalWarning(false); }} onGoBack={() => setShowHistoricalWarning(false)} />}
-      {showReportForm && <ReportForm onClose={() => setShowReportForm(false)} />}
+      {showReportForm && <ReportForm answer={reportAnswer} onClose={() => { setShowReportForm(false); setReportAnswer(''); }} />}
 
       {/* Offline Prep Overlay */}
       {isPreparing && (

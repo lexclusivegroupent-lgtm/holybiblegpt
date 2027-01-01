@@ -29,6 +29,7 @@ const STATIC_PAGES = {
   '/harmony': ['Gospel Harmony – Holy Bible GPT', 'Parallel accounts of the life of Christ in Matthew, Mark, Luke, and John.'],
   '/changelog': ["What's New – Holy Bible GPT Changelog", 'Recent updates to Holy Bible GPT.'],
   '/journal': ['30 Days in the Word – Holy Bible GPT', 'Optional $9 printable KJV study journal from The Christian\'s Deck. Reading, search, and AI study on Holy Bible GPT stay free.'],
+  '/study': ['Scripture Study Companion – Holy Bible GPT', 'Ask Bible questions and receive Scripture-first answers. The study aid quotes retrieved KJV or WEB text and can say when a claim is not established.'],
 };
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({
@@ -124,7 +125,9 @@ write('/', home);
 urls.push('/');
 
 for (const [urlPath, [title, desc]] of Object.entries(STATIC_PAGES)) {
-  const body = renderInfoBody(urlPath);
+  const body = urlPath === '/study'
+    ? '<main><h1>Scripture Study Companion</h1><p>Ask a Bible question. The study aid quotes retrieved King James Version text word for word, and it can say when a claim is not established from Scripture. Scripture is the final authority.</p><p><a href="/study">Open the study helper</a></p></main>'
+    : renderInfoBody(urlPath);
   const text = body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   if (text.length < 80) throw new Error(`Info page ${urlPath} prerendered without its content.`);
   let html = inject(shell, {
